@@ -10,7 +10,7 @@ class SeatPause
     const string Why = "Seat: a game is running in the second seat"; static readonly TimeSpan Patience = TimeSpan.FromMinutes(3);
     readonly Func<Phase?> phase; readonly Timer timer; DateTime played;
 
-    public SeatPause(Func<Phase?> phase) { this.phase = phase; timer = new Timer(_ => { try { Look(); } catch (IOException) { } catch (UnauthorizedAccessException) { } finally { timer.Change(5000, Timeout.Infinite); } }); timer.Change(1000, Timeout.Infinite); }
+    public SeatPause(Func<Phase?> phase) { this.phase = phase; timer = new Timer(_ => { try { Look(); } catch (IOException) { } catch (UnauthorizedAccessException) { } finally { try { timer.Change(5000, Timeout.Infinite); } catch (ObjectDisposedException) { } } }); timer.Change(1000, Timeout.Infinite); }
 
     void Look()
     {
@@ -18,6 +18,12 @@ class SeatPause
         var seat = Files.Config(); if (string.IsNullOrEmpty(seat.hold) || seat.games == null || !Directory.Exists(Path.GetDirectoryName(seat.hold))) return;
         if (now == Phase.Open && Playing(seat.games)) { played = DateTime.UtcNow; if (!File.Exists(seat.hold)) using (var f = new StreamWriter(File.Open(seat.hold, FileMode.CreateNew))) f.Write(Why); }
         else if ((now != Phase.Open || DateTime.UtcNow - played > Patience) && File.Exists(seat.hold) && File.ReadAllText(seat.hold) == Why) File.Delete(seat.hold);
+    }
+
+    public void Stop()
+    {
+        timer.Dispose(); var hold = Files.Config().hold;
+        try { if (!string.IsNullOrEmpty(hold) && File.Exists(hold) && File.ReadAllText(hold) == Why) File.Delete(hold); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 
     static bool Playing(string[] games)

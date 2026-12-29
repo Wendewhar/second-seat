@@ -105,6 +105,7 @@ class Seat
 
     public void Command(string what, uint session)
     {
+        if (what == "restart") { Files.Note("restart asked from session " + session); Process.Start(Files.Bin + "Seat.exe", "restart"); return; }
         if (what != "open" && what != "close" && !Regex.IsMatch(what, @"^(test( load \d{1,4})?|see)$")) return;
         Files.Note(what + " asked from session " + session); if (what == "open") owner = session; asked = what; wake.Set();
     }
@@ -261,7 +262,7 @@ class Seat
         foreach (var d in was.devices) try { UsbDevice.Give(d); } catch (Exception e) { Files.Note(d + " did not return: " + e.Message); stuck.Add(d); }
         foreach (var s in was.settings) Apply(s);
         if (!was.children) Session.ChildrenAllowed = false;
-        if (stuck.Count > 0) { was.devices = stuck; Files.Remember(was); throw new Exception("Windows did not take back: " + string.Join(", ", stuck) + ". Check the cable and close the seat again"); }
+        if (stuck.Count > 0) { was.devices = stuck; Files.Remember(was); throw new Exception("Windows did not take back: " + string.Join(", ", stuck) + ". Check the cable, choose Exit and start Second seat again"); }
         Files.Forget(); Files.Note("restored: " + string.Join(", ", was.settings.Select(s => s.name + "=" + Current(s))));
     }
 
@@ -277,8 +278,13 @@ class SeatService : ServiceBase
 
     protected override void OnStart(string[] a)
     {
-        var board = new Board(); seat = new Seat(board); work = new Thread(seat.Run); work.Start(); new SeatDoor(owner, board, seat.Command);
+        var board = new Board(); seat = new Seat(board); work = new Thread(seat.Run) { IsBackground = true }; work.Start(); new SeatDoor(owner, board, seat.Command);
     }
 
     protected override void OnStop() { seat.Stop(); for (int i = 0; i < 12 && !work.Join(5000); i++) RequestAdditionalTime(10000); }
+
+    public static void Restart()
+    {
+        using (var s = new ServiceController("Seat")) { if (s.Status == ServiceControllerStatus.Running) s.Stop(); s.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(90)); s.Start(); }
+    }
 }

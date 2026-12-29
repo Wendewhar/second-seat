@@ -43,6 +43,8 @@ The `mstscax` control needs a window on your desktop, and minimizing it stops th
 - To take a mouse away from the first session without a driver of your own, install Microsoft's inbox `winusb.inf` on that one
   device and read its HID reports yourself. To give it back, remove the device and rescan.
 - Then key repeat is your job as well: the keyboard does not do it, the Windows driver you have just bypassed did.
+- The same goes for the Num Lock and Caps Lock lights. Windows never tells the client what the client's own key press has switched, so set the state once with a
+  synchronize event, count the presses and write the lights to the keyboard yourself.
 - We tried `usbipd-win` first. After about an hour the PC stopped with `0xD1` in `NETIO.SYS`, inside the filtering of its
   loopback TCP stream. One crash, cause not established. WinUSB has no network in the path.
 - `DEVPKEY_Device_SessionId` assigns an input device to a session without any driver, which is lovely for ordinary sessions.

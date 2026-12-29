@@ -16,6 +16,7 @@ static class SeatLink
     [DllImport("seatlink", CharSet = CharSet.Unicode)] static extern int LinkSee(string path);
     public delegate void Lights(int flags);
     [DllImport("seatlink")] public static extern void LinkLights(Lights tell);
+    [DllImport("seatlink")] public static extern int LinkLocks(int flags);
     [DllImport("seatlink")] public static extern int LinkMouse(int flags, int x, int y);
     [DllImport("seatlink")] public static extern int LinkWheel(int flags);
     [DllImport("seatlink")] public static extern int LinkKey(int scan, int down, int repeat);
@@ -53,7 +54,7 @@ static class SeatLink
     static void Obey(string line, string logs)
     {
         var word = line.Split(' ');
-        if (word[0] == "devices") foreach (var id in word.Skip(1)) new SeatInput(id, Path.Combine(logs, "input-" + id.Replace(':', '-') + ".log"));
+        if (word[0] == "devices") { Locks.Start(); foreach (var id in word.Skip(1)) new SeatInput(id, Path.Combine(logs, "input-" + id.Replace(':', '-') + ".log")); }
         else if (word[0] == "see") LinkSee(Path.Combine(logs, "see.bmp"));
         else if (word[0] == "stir") new Thread(() => Rehearsal.Stir(int.Parse(word[1]))) { Priority = ThreadPriority.Highest }.Start();
         else if (word[0] == "rehearse") new Thread(() => Rehearsal.Play(Path.Combine(logs, "rehearsal.log"))) { Priority = ThreadPriority.Highest }.Start();

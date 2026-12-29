@@ -51,13 +51,13 @@ flowchart LR
 | Sound | WASAPI loopback inside, a named pipe, WASAPI outside | About 40 ms instead of about 300 ms through RDP |
 
 A small Windows service opens and closes the seat, restarts whatever falls over and puts everything back.
-A tray icon has one button: open or close.
+A tray icon opens and closes it, in English and 15 other languages; [one more](src/lang) is one text file. *Exit* there starts the service afresh, *Second seat* in the Start menu brings the icon back.
 
 ## What it changes in Windows
 
 | While the seat is open, restored on close (or at the next service start after a crash) | Stays until you uninstall |
 |---|---|
-| Two registry values: `DWMFRAMEINTERVAL` = 15, `PromptOnSecureDesktop` = 0 (UAC prompts are not dimmed, otherwise they would black out both seats) | The `Seat` service and the tray icon in autostart |
+| Two registry values: `DWMFRAMEINTERVAL` = 15, `PromptOnSecureDesktop` = 0 (UAC prompts are not dimmed, otherwise they would black out both seats) | The `Seat` service, the tray icon in autostart and a shortcut in your Start menu |
 | Child sessions are enabled | Crash dumps for `svchost.exe`, kept in `ProgramData\Seat\crash` |
 | The seat's monitor is moved to touch yours only at a corner, so your mouse cannot wander there | The other user in *Remote Desktop Users*; uninstalling does **not** remove this one |
 | The seat's keyboard and mouse use the WinUSB driver | |
@@ -79,7 +79,7 @@ One PC (Ryzen 7 3700X, RTX 3080 Ti limited to 250 W, Windows 11 Pro 26300), meas
 - The second account needs a password.
 - Games can tell that they run in a remote session (`SM_REMOTESESSION`). WoW and Factorio do not mind. Kernel anti-cheats: not tested.
 - Only a keyboard and a mouse move to the seat. Gamepads do not, and we have not tried them.
-- Not tested: Win+L, sleep. Other people's hardware: one report so far, [everything works](https://github.com/cziberpv/second-seat/pull/1). Caps Lock and Num Lock lights do not follow the keyboard.
+- Not tested: Win+L, sleep. Other people's hardware: one report so far, [everything works](https://github.com/cziberpv/second-seat/pull/1).
 - The binaries are not signed, so Windows warns about an unknown publisher. Defender's machine learning sometimes takes them for a trojan: a small unsigned
   program that runs as SYSTEM and moves keyboards between drivers does look like one. On 29 December, two days after the release, it began to quarantine
   the 0.1.0 setup in our test VM as `Trojan:Win32/Wacatac.B!ml`. 0.1.1 went through the same VM without a complaint that day, but the same can
@@ -102,7 +102,7 @@ To build it yourself, or if something goes wrong, give it to your AI agent (Clau
 
 [AGENTS.md](AGENTS.md) has every step with a way to check it, and works just as well by hand.
 
-If a keyboard or mouse stays dead after a crash, restart the `Seat` service or reboot: it gives the devices back.
+If a keyboard or mouse stays dead after a crash, choose *Exit* in the tray icon or reboot: either gives the devices back.
 
 ## Code signing policy
 

@@ -118,6 +118,24 @@ class Lamps
     }
 }
 
+// Windows does not tell an RDP client what its own press of Num Lock has switched, so the count is kept here.
+static class Locks
+{
+    const int Scroll = 1, Num = 2, Caps = 4; static readonly List<Action<int>> boards = new List<Action<int>>(); static readonly object count = new object(); static volatile int on; static SeatLink.Lights told;
+
+    public static void Start() { on = Console.NumberLock ? Num : 0; SeatLink.LinkLocks(on); SeatLink.LinkLights(told = flags => { lock (count) on = flags; Show(); }); }
+    public static void Join(Action<int> board) { lock (boards) boards.Add(board); Show(); }
+    public static void Leave(Action<int> board) { lock (boards) boards.Remove(board); }
+
+    public static void Press(uint usage)
+    {
+        var key = usage == 0x70053 ? Num : usage == 0x70039 ? Caps : usage == 0x70047 ? Scroll : 0; if (key == 0) return;
+        lock (count) on ^= key; Show();
+    }
+
+    static void Show() { ThreadPool.QueueUserWorkItem(_ => { lock (boards) foreach (var b in boards) b(on); }); }
+}
+
 class Pipe { public IntPtr Face; public byte Endpoint; public int Size; public Layout Layout; public HashSet<uint> Pressed = new HashSet<uint>(); }
 
 class SeatInput
@@ -131,7 +149,7 @@ class SeatInput
     static readonly int[] Buttons = { 0x1000, 0x2000, 0x4000, 0x0001, 0x0002 };
     const uint X = 0x10030, Y = 0x10031, Wheel = 0x10038, Pan = 0xc0238;
 
-    readonly string id, log; long sent, refused, seen; readonly object sending = new object(); readonly Timer repeat; int held; Lamps lamps; SeatLink.Lights light;
+    readonly string id, log; long sent, refused, seen; readonly object sending = new object(); readonly Timer repeat; int held; Lamps lamps;
 
     public SeatInput(string id, string log)
     {
@@ -139,6 +157,7 @@ class SeatInput
     }
 
     void Note(string s) { File.AppendAllText(log, DateTime.Now.ToString("HH:mm:ss.fff ") + s + "\r\n"); }
+    void Shine(int flags) { Note("lights " + flags + (lamps.Light(flags) ? "" : " refused " + Marshal.GetLastWin32Error())); }
     void Count(int ok) { if (ok != 0) sent++; else refused++; }
 
     static int Scan(uint usage)
@@ -154,7 +173,7 @@ class SeatInput
             int b = (int)(usage & 0xffff) - 1; if (b >= 0 && b < Buttons.Length) Count(SeatLink.LinkMouse(Buttons[b] | (down ? Down : 0), 0, 0));
             return;
         }
-        int scan = Scan(usage); if (scan == 0) return;
+        int scan = Scan(usage); if (scan == 0) return; if (down) Locks.Press(usage);
         var key = scan & 0xff | (scan > 0xff ? Extended : 0); Count(SeatLink.LinkKey(key, down ? 1 : 0, 0)); if ((usage & 0xffff) >= 0xe0) return;
         if (down) { held = key; repeat.Change(RepeatAfter, RepeatEvery); } else if (held == key) { held = 0; repeat.Change(-1, -1); }
     }
@@ -210,11 +229,11 @@ class SeatInput
     {
         using (var file = UsbDevice.Open(id))
         {
-            IntPtr first; UsbDevice.Check(UsbDevice.WinUsb_Initialize(file, out first), "WinUsb_Initialize"); var pipes = Describe(first);
+            IntPtr first; UsbDevice.Check(UsbDevice.WinUsb_Initialize(file, out first), "WinUsb_Initialize"); lamps = null; var pipes = Describe(first);
             Note("holding " + id + ", " + pipes.Count + " interfaces");
             string why = null; var over = new ManualResetEvent(pipes.Count == 0);
             var readers = pipes.Select(p => new Thread(() => { var e = Read(p); Interlocked.CompareExchange(ref why, e, null); over.Set(); }) { IsBackground = true, Priority = ThreadPriority.Highest }).ToList();
-            readers.ForEach(t => t.Start()); if (lamps != null) SeatLink.LinkLights(light = flags => Note("lights " + flags + (lamps.Light(flags) ? "" : " refused " + Marshal.GetLastWin32Error()))); over.WaitOne();
+            readers.ForEach(t => t.Start()); if (lamps != null) Locks.Join(Shine); over.WaitOne(); Locks.Leave(Shine);
             foreach (var p in pipes) UsbDevice.WinUsb_AbortPipe(p.Face, p.Endpoint);
             readers.ForEach(t => t.Join(1000)); lock (sending) foreach (var p in pipes) foreach (var u in p.Pressed) Change(u, false);
             UsbDevice.WinUsb_Free(first); throw new IOException(why ?? "no keyboard or mouse inside");

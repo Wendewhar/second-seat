@@ -26,7 +26,7 @@ Windows while the seat is open. Tell them that, and settle these with them, beca
 - **Which Windows account** the second person uses. It must be a local account, not the current one, with a non-empty password.
 - Do they play games with a kernel anti-cheat? Not tested here, the risk is theirs.
 
-If the wrong keyboard is taken: closing the seat, restarting the `Seat` service or rebooting gives every device back.
+If the wrong keyboard is taken: closing the seat, *Exit* in the tray icon (it restarts the `Seat` service, no UAC) or rebooting gives every device back.
 
 **The short way.** If the person just wants it to work, they need no build: `SecondSeatSetup.exe` from github.com/cziberpv/second-seat/releases
 asks the same questions in a window and finds the mouse and the keyboard by itself. Then go to step 7. Steps 1 to 6 are for building it yourself.
@@ -136,7 +136,7 @@ Read `service.log` first, then `log\link.log` and `log\freerdp.log`.
 | `… code 0002000c` | Remote Desktop Services do not listen yet | Wait a little after a reboot, try again |
 | `The desktop did not appear` | | See step 4 |
 | `found N devices, need exactly one` | `devices` matches none or several | Fix the `vid:pid`, or use another device |
-| `did not return`, `Windows did not take back` | A device was not given back | Replug it, restart the `Seat` service. By hand: remove the device in Device Manager, scan for hardware changes |
+| `did not return`, `Windows did not take back` | A device was not given back | Replug it, choose *Exit* in the tray icon and start *Second seat* from the Start menu. By hand: remove the device in Device Manager, scan for hardware changes |
 | `The service is not responding` (tray) | It is not running | `Get-Service Seat`, start it. If `Seat.exe` is gone, Defender took it, see README. Whether to allow it is the person's decision |
 
 `C:\ProgramData\Seat\seat.json` holds the settings after the install and can be edited there while the seat is closed.
@@ -158,7 +158,9 @@ Stuck, or fixed something others will hit too? Open an issue or a pull request a
 | `Session.cs` | Starting processes in other sessions, child session calls |
 | `SeatDoor.cs`, `SeatTray.cs`, `SeatPause.cs` | The pipe between the service and the tray, the tray icon, the `hold` file |
 | `SeatSetup.cs` | The setup: the window, `/quiet`, `/remove` |
+| `Lang.cs`, `lang\*.txt` | Translations: one file per language, named after its code (`ru`, `pt`, `zh-Hans`), lines `English = translation`. A new file is all a new language needs. The logs stay English |
 | `seateye.cpp` | Test helper: records what arrives inside the seat |
 | `tests\input.cmd` | Checks how HID reports become keys and buttons. Needs neither the service nor a keyboard |
+| `tests\lang.cmd` | Checks the translations: every English sentence in them must still exist in the program |
 
 Whatever the program changes in Windows goes into `changed.json` **before** it is changed. That is what makes it safe to crash. Keep it that way.

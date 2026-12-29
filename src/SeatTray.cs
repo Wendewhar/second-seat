@@ -18,14 +18,23 @@ class SeatTray : ApplicationContext
     readonly System.Windows.Forms.Timer blink = new System.Windows.Forms.Timer { Interval = 450 };
     Phase phase = Phase.Closed; bool lit = true, known; volatile StreamWriter service; readonly SeatPause pause;
 
-    SeatTray()
+    SeatTray(WaitHandle greet)
     {
         ui.CreateControl(); var handle = ui.Handle;
-        icon.ContextMenuStrip = new ContextMenuStrip(); icon.ContextMenuStrip.Items.AddRange(new ToolStripItem[] { state, new ToolStripSeparator(), act });
+        icon.ContextMenuStrip = new ContextMenuStrip(); icon.ContextMenuStrip.Items.AddRange(new ToolStripItem[] { state, new ToolStripSeparator(), act, new ToolStripSeparator(), new ToolStripMenuItem(Lang.Of("Exit"), null, (s, e) => Exit()) });
         icon.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) typeof(NotifyIcon).GetMethod("ShowContextMenu", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(icon, null); };
         act.Click += (s, e) => Ask(phase == Phase.Closed || phase == Phase.Failed ? "open" : "close");
         blink.Tick += (s, e) => { lit = !lit; Draw(); };
         Show(Phase.Failed, "The service is not responding"); new Thread(Listen) { IsBackground = true }.Start(); pause = new SeatPause(() => known ? phase : (Phase?)null);
+        ThreadPool.RegisterWaitForSingleObject(greet, (s, late) => ui.BeginInvoke((Action)(() => icon.ShowBalloonTip(10000, "Second seat", Lang.Of("The icon is next to the clock, look under ^ too."), ToolTipIcon.Info))), null, Timeout.Infinite, false);
+    }
+
+    // The service starts afresh and gives back whatever it still holds, so Exit and a new start also cure a stuck seat.
+    void Exit()
+    {
+        if (known && phase != Phase.Closed && phase != Phase.Failed && MessageBox.Show(Lang.Of("The second seat is open. Exit closes it and signs the second person out."), "Second seat", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+        Ask("restart"); try { var to = service; if (to != null) ((PipeStream)to.BaseStream).WaitForPipeDrain(); } catch (IOException) { } catch (ObjectDisposedException) { }
+        pause.Stop(); icon.Visible = false; ExitThread();
     }
 
     void Ask(string what) { try { var to = service; if (to != null) to.WriteLine(what); } catch (IOException) { } }
@@ -49,10 +58,10 @@ class SeatTray : ApplicationContext
 
     void Show(Phase now, string text)
     {
-        var fell = now == Phase.Failed && phase != Phase.Failed && known; phase = now;
-        var name = now == Phase.Open ? "open" : now == Phase.Opening ? "opening" : now == Phase.Closing ? "closing" : now == Phase.Failed ? "failed" : "closed";
-        state.Text = "Second seat " + name + (text == "" ? "" : now == Phase.Open ? " " + text : ": " + text); icon.Text = state.Text.Length < 64 ? state.Text : state.Text.Substring(0, 62) + "…";
-        act.Text = now == Phase.Open ? "Close" : now == Phase.Opening ? "Cancel" : now == Phase.Failed ? "Try again" : "Open"; act.Enabled = now != Phase.Closing;
+        var fell = now == Phase.Failed && phase != Phase.Failed && known; phase = now; text = Lang.Of(text);
+        var name = now == Phase.Open ? "Second seat open" : now == Phase.Opening ? "Second seat opening" : now == Phase.Closing ? "Second seat closing" : now == Phase.Failed ? "Second seat failed" : "Second seat closed";
+        state.Text = Lang.Of(name) + (text == "" ? "" : now == Phase.Open ? " " + text : ": " + text); icon.Text = state.Text.Length < 64 ? state.Text : state.Text.Substring(0, 62) + "…";
+        act.Text = Lang.Of(now == Phase.Open ? "Close" : now == Phase.Opening ? "Cancel" : now == Phase.Failed ? "Try again" : "Open"); act.Enabled = now != Phase.Closing;
         blink.Enabled = now == Phase.Opening || now == Phase.Closing; lit = true; Draw();
         if (fell) icon.ShowBalloonTip(15000, "Second seat", text, ToolTipIcon.Warning);
     }
@@ -77,9 +86,14 @@ class SeatTray : ApplicationContext
         }
     }
 
-    public static void Run()
+    public static void Run(bool asked)
     {
-        bool first; using (new Mutex(true, @"Local\SeatTray", out first)) { if (!first) return; SetProcessDpiAwarenessContext((IntPtr)(-4)); Application.EnableVisualStyles(); Application.Run(new SeatTray()); }
+        bool first;
+        using (var greet = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\SeatTrayGreet")) using (new Mutex(true, @"Local\SeatTray", out first))
+        {
+            if (asked) greet.Set(); if (!first) return;
+            SetProcessDpiAwarenessContext((IntPtr)(-4)); Application.EnableVisualStyles(); Application.Run(new SeatTray(greet));
+        }
     }
 }
 
@@ -90,6 +104,7 @@ static class Program
     {
         if (a.Length > 0 && a[0] == "service") System.ServiceProcess.ServiceBase.Run(new SeatService(a[1]));
         else if (a.Length > 0 && a[0] == "link") SeatLink.Run(a[1], a[2]);
-        else SeatTray.Run();
+        else if (a.Length > 0 && a[0] == "restart") SeatService.Restart();
+        else SeatTray.Run(a.Length > 0 && a[0] == "greet");
     }
 }

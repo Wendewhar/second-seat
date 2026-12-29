@@ -37,13 +37,13 @@ static DWORD WINAPI ledger(void*) {
 
 struct Timed { std::lock_guard<std::mutex> one{sending}; long long began = clock_us(); ~Timed() { auto took = clock_us() - began; if (took > slowest) slowest = took; } };
 
-typedef void(__stdcall* Lights)(int flags); static Lights lights; static int lit;
+typedef void(__stdcall* Lights)(int flags); static Lights lights;
 
 static BOOL ready(freerdp* i) {
     if (!gdi_init(i, PIXEL_FORMAT_BGRX32)) return FALSE;
     auto c = i->context; freerdp_settings_set_bool(c->settings, FreeRDP_DeactivateClientDecoding, !knob("see", 0));
     c->update->DesktopResize = [](rdpContext* c) -> BOOL { return gdi_resize(c->gdi, freerdp_settings_get_uint32(c->settings, FreeRDP_DesktopWidth), freerdp_settings_get_uint32(c->settings, FreeRDP_DesktopHeight)); };
-    c->update->SetKeyboardIndicators = [](rdpContext*, UINT16 flags) -> BOOL { note("lights %x", flags); lit = flags; if (lights) lights(flags); return TRUE; };
+    c->update->SetKeyboardIndicators = [](rdpContext*, UINT16 flags) -> BOOL { note("lights %x", flags); if (lights) lights(flags); return TRUE; };
     note("connected, relative mouse %d", freerdp_settings_get_bool(c->settings, FreeRDP_HasRelativeMouseEvent)); return TRUE;
 }
 
@@ -88,7 +88,8 @@ API void LinkRun() {
     InterlockedExchange(&live, 0); SetEvent(over); note("over %08x %s", freerdp_get_last_error(link), freerdp_get_last_error_string(freerdp_get_last_error(link)));
 }
 
-API void LinkLights(Lights tell) { lights = tell; tell(lit); }
+API void LinkLights(Lights tell) { lights = tell; }
+API int LinkLocks(int flags) { if (!live) return 0; Timed t; return freerdp_input_send_synchronize_event(link->input, (UINT32)flags); }
 API int LinkMouse(int flags, int x, int y) { if (!live) return 0; Timed t; return freerdp_input_send_rel_mouse_event(link->input, (UINT16)flags, (INT16)x, (INT16)y); }
 API int LinkWheel(int flags) { if (!live) return 0; Timed t; return freerdp_input_send_mouse_event(link->input, (UINT16)flags, 0, 0); }
 API int LinkKey(int scan, int down, int repeat) { if (!live) return 0; Timed t; return freerdp_input_send_keyboard_event_ex(link->input, down != 0, repeat != 0, (UINT32)scan); }
