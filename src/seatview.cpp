@@ -223,6 +223,33 @@ struct Herd {
     }
 };
 
+// A window under the picture is out of its owner's sight, so the one they switch to comes to the screen with their mouse. Windows run as administrator stay: Windows forbids moving them.
+class Rescue {
+    HWND lost{}; ULONGLONG since = 0; int tries = 0;
+    static LONG area(const RECT& r) { return (r.right - r.left) * (r.bottom - r.top); }
+    static bool hidden(HWND w, const RECT& seat) {
+        const LONG framed = WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX; RECT r, part;
+        if (!w || !(GetWindowLongW(w, GWL_STYLE) & framed) || !IsWindowVisible(w) || IsIconic(w) || !GetWindowRect(w, &r) || !IntersectRect(&part, &r, &seat)) return false;
+        struct Seen { RECT window, seat; LONG area; } seen{r, seat, 0};
+        EnumDisplayMonitors(nullptr, nullptr, [](HMONITOR, HDC, LPRECT at, LPARAM to) -> BOOL { auto s = (Seen*)to; RECT both; if (!EqualRect(at, &s->seat) && IntersectRect(&both, at, &s->window)) s->area += area(both); return TRUE; }, (LPARAM)&seen);
+        return seen.area < area(r) / 10;
+    }
+public:
+    void operator()(const RECT& seat) {
+        HWND w = GetAncestor(GetForegroundWindow(), GA_ROOT); if (!hidden(w, seat)) { lost = nullptr; return; }
+        ULONGLONG now = GetTickCount64(); if (w != lost) { lost = w; since = now; tries = 0; return; }
+        // A window that is still being restored goes back to its old place, so it gets time to settle and more than one try.
+        POINT mouse; if (tries == 5 || now - since < 150 || !GetCursorPos(&mouse) || PtInRect(&seat, mouse)) return;
+        since = now; tries++; MONITORINFO to{sizeof(to)}; GetMonitorInfoW(MonitorFromPoint(mouse, MONITOR_DEFAULTTONEAREST), &to); const RECT& free = to.rcWork;
+        WINDOWPLACEMENT place{sizeof(place)}; GetWindowPlacement(w, &place); bool large = IsZoomed(w); RECT r = place.rcNormalPosition; if (!large) GetWindowRect(w, &r);
+        int width = std::min(r.right - r.left, free.right - free.left), height = std::min(r.bottom - r.top, free.bottom - free.top);
+        if (large) ShowWindowAsync(w, SW_RESTORE);
+        BOOL moved = SetWindowPos(w, nullptr, (free.left + free.right - width) / 2, (free.top + free.bottom - height) / 2, width, height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS); DWORD why = moved ? 0 : GetLastError();
+        if (large) ShowWindowAsync(w, SW_MAXIMIZE);
+        wchar_t name[64] = L""; GetClassNameW(w, name, 64); note("%ls was under the picture, moved: %lu", name, why);
+    }
+};
+
 // Topmost windows across the whole desktop (the Snipping Tool's dimming) must not cover the neighbour's game.
 class Uncovered {
     static inline HWND seat;
@@ -250,14 +277,14 @@ void show(ULONGLONG end, const wchar_t* wanted) {
     HWND w = CreateWindowExW(WS_EX_TOPMOST | WS_EX_NOACTIVATE, L"SeatView", L"Seat view", WS_POPUP, r.left, r.top, r.right - r.left, r.bottom - r.top, nullptr, nullptr, nullptr, nullptr);
     BOOL stay = TRUE; DwmSetWindowAttribute(w, DWMWA_EXCLUDED_FROM_PEEK, &stay, sizeof stay);
     ShowWindow(w, SW_SHOWNOACTIVATE); Uncovered uncovered(w);
-    AnySeat owner; auto ready = signal(Ready, owner), renewed = signal(Renewed, owner); HANDLE wait[] = {renewed.get(), ready.get()}; Meter meter{"shown"}; Herd herd;
+    AnySeat owner; auto ready = signal(Ready, owner), renewed = signal(Renewed, owner); HANDLE wait[] = {renewed.get(), ready.get()}; Meter meter{"shown"}; Herd herd; Rescue rescue;
     while (GetTickCount64() < end) try {
         com_ptr<ID3D11Device> dev; com_ptr<ID3D11Texture2D> shared;
         auto attach = [&](com_ptr<IDXGIAdapter1> const& a) {
             auto d = deviceOn(a); if (FAILED(d.as<ID3D11Device1>()->OpenSharedResourceByName(Frame, Access, IID_PPV_ARGS(shared.put())))) return false;
             dev = d; describe("view", a); return true;
         };
-        while (!eachAdapter(attach) && GetTickCount64() < end) { pump(); herd(r); Sleep(100); }
+        while (!eachAdapter(attach) && GetTickCount64() < end) { pump(); herd(r); rescue(r); Sleep(100); }
         if (!shared) return;
         auto key = shared.as<IDXGIKeyedMutex>(); com_ptr<ID3D11DeviceContext> ctx; dev->GetImmediateContext(ctx.put());
         D3D11_TEXTURE2D_DESC td{}; shared->GetDesc(&td); note("showing %ux%u at %ld,%ld", td.Width, td.Height, r.left, r.top);
@@ -268,7 +295,7 @@ void show(ULONGLONG end, const wchar_t* wanted) {
         dev.as<IDXGIDevice1>()->SetMaximumFrameLatency(1);
         SetEvent(ready.get());
         while (GetTickCount64() < end) {
-            DWORD what = MsgWaitForMultipleObjects(2, wait, FALSE, 50, QS_ALLINPUT); pump(); herd(r); meter.tick();
+            DWORD what = MsgWaitForMultipleObjects(2, wait, FALSE, 50, QS_ALLINPUT); pump(); herd(r); rescue(r); meter.tick();
             if (GetTickCount64() - placed > 1000) {
                 placed = GetTickCount64(); RECT now = monitor(name);
                 if (!IsRectEmpty(&now) && !EqualRect(&now, &r)) { r = now; SetWindowPos(w, HWND_TOPMOST, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOACTIVATE); note("monitor moved to %ld,%ld", r.left, r.top); }

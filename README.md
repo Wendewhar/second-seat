@@ -70,6 +70,8 @@ One PC (Ryzen 7 3700X, RTX 3080 Ti limited to 250 W, Windows 11 Pro 26300), meas
 - Factorio on the second seat: an hour, median 101 fps.
 - Input: median 0.4 ms from our sender to the program in the seat. Sound: 38 ms from one output to the other.
 - The Snipping Tool works in the first seat and does not dim the second one.
+- Your own app that opened under the second person's picture comes to the screen with your mouse as soon as you switch to it. Programs run as administrator stay
+  where they are: Windows does not let us move them.
 
 ## Limits
 
