@@ -37,6 +37,7 @@ The link process did not start = Proces spojení se nespustil
 Another program answered instead of the link process = Místo procesu spojení odpověděl jiný program
 Windows Remote Desktop Services do not start: {0} = Služba Vzdálená plocha systému Windows se nespouští: {0}
 Windows did not take back: {0}. Check the cable, choose Exit and start Second seat again = Windows nepřevzaly zpět: {0}. Zkontrolujte kabel, zvolte „Ukončit“ a spusťte Second seat znovu
+Windows does not see {0}. Check the cable = Windows nevidí {0}. Zkontrolujte kabel
 found {0} devices, need exactly one = nalezená zařízení: {0}, potřeba je právě jedno
 device did not open its door, service {0} = zařízení se neotevřelo, služba {0}
 Windows wants a reboot = Windows vyžadují restart

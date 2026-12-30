@@ -37,6 +37,7 @@ The link process did not start = 연결 프로세스가 시작되지 않았습�
 Another program answered instead of the link process = 연결 프로세스 대신 다른 프로그램이 응답했습니다
 Windows Remote Desktop Services do not start: {0} = Windows 원격 데스크톱 서비스가 시작되지 않습니다: {0}
 Windows did not take back: {0}. Check the cable, choose Exit and start Second seat again = Windows가 다시 가져오지 못했습니다: {0}. 케이블을 확인하고 ‘종료’를 선택한 다음 Second seat을 다시 시작하세요
+Windows does not see {0}. Check the cable = Windows가 {0} 장치를 인식하지 못합니다. 케이블을 확인하세요
 found {0} devices, need exactly one = 장치 {0}개를 찾았습니다. 정확히 하나여야 합니다
 device did not open its door, service {0} = 장치가 열리지 않았습니다. 서비스 {0}
 Windows wants a reboot = Windows를 다시 시작해야 합니다

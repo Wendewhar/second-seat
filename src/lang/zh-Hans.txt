@@ -37,6 +37,7 @@ The link process did not start = 连接进程没有启动
 Another program answered instead of the link process = 应答的不是连接进程，而是其他程序
 Windows Remote Desktop Services do not start: {0} = Windows 远程桌面服务无法启动：{0}
 Windows did not take back: {0}. Check the cable, choose Exit and start Second seat again = Windows 没有收回：{0}。请检查连接线，选择“退出”，然后重新启动 Second seat
+Windows does not see {0}. Check the cable = Windows 未检测到 {0}。请检查连接线
 found {0} devices, need exactly one = 找到 {0} 个设备，必须正好是一个
 device did not open its door, service {0} = 设备无法打开，服务 {0}
 Windows wants a reboot = Windows 要求重新启动

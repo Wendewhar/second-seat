@@ -78,6 +78,7 @@ One PC (Ryzen 7 3700X, RTX 3080 Ti limited to 250 W, Windows 11 Pro 26300), meas
 - **Windows build matters.** Signing in a *different* user was refused on 26300.9457 and works on 26300.9974. We tested only Windows 11 Pro.
 - The second account needs a password.
 - Games can tell that they run in a remote session (`SM_REMOTESESSION`). WoW and Factorio do not mind. Kernel anti-cheats: not tested.
+- The second keyboard and mouse have to be other models than yours: Second seat cannot tell two identical ones apart.
 - Only a keyboard and a mouse move to the seat. Gamepads do not, and we have not tried them.
 - Not tested: Win+L, sleep. Other people's hardware: one report so far, [everything works](https://github.com/cziberpv/second-seat/pull/1).
 - The binaries are not signed, so Windows warns about an unknown publisher. Defender's machine learning sometimes takes them for a trojan: a small unsigned

@@ -259,7 +259,7 @@ class Seat
         }
         if (was.owner != 0 && was.boot == Boot() && Session.User(was.owner) != null) Arrange("back", was.owner, "");
         was.session = was.owner = 0; var stuck = new List<string>();
-        foreach (var d in was.devices) try { UsbDevice.Give(d); } catch (Exception e) { Files.Note(d + " did not return: " + e.Message); stuck.Add(d); }
+        foreach (var d in was.devices) try { UsbDevice.Give(d); if (UsbDevice.Count(d) == 0) Files.Note(d + " is unplugged, Windows forgot that it was taken"); } catch (Exception e) { Files.Note(d + " did not return: " + e.Message); stuck.Add(d); }
         foreach (var s in was.settings) Apply(s);
         if (!was.children) Session.ChildrenAllowed = false;
         if (stuck.Count > 0) { was.devices = stuck; Files.Remember(was); throw new Exception("Windows did not take back: " + string.Join(", ", stuck) + ". Check the cable, choose Exit and start Second seat again"); }

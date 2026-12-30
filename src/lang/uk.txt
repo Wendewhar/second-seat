@@ -37,6 +37,7 @@ The link process did not start = Процес зв’язку не запуст�
 Another program answered instead of the link process = Замість процесу зв’язку відповіла інша програма
 Windows Remote Desktop Services do not start: {0} = Не запускаються служби віддалених робочих столів: {0}
 Windows did not take back: {0}. Check the cable, choose Exit and start Second seat again = Windows не прийняла назад: {0}. Перевірте кабель, виберіть «Вийти» та знову запустіть Second seat
+Windows does not see {0}. Check the cable = Windows не бачить {0}. Перевірте кабель
 found {0} devices, need exactly one = знайдено пристроїв: {0}, а потрібен рівно один
 device did not open its door, service {0} = пристрій не відкрився, служба {0}
 Windows wants a reboot = Windows просить перезавантаження

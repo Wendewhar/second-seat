@@ -37,6 +37,7 @@ The link process did not start = O processo de ligação não iniciou
 Another program answered instead of the link process = Outro programa respondeu no lugar do processo de ligação
 Windows Remote Desktop Services do not start: {0} = Os Serviços de Área de Trabalho Remota do Windows não iniciam: {0}
 Windows did not take back: {0}. Check the cable, choose Exit and start Second seat again = O Windows não recebeu de volta: {0}. Verifique o cabo, escolha “Sair” e inicie o Second seat de novo
+Windows does not see {0}. Check the cable = O Windows não encontra {0}. Verifique o cabo
 found {0} devices, need exactly one = dispositivos encontrados: {0}, é preciso exatamente um
 device did not open its door, service {0} = o dispositivo não abriu, serviço {0}
 Windows wants a reboot = O Windows pede uma reinicialização

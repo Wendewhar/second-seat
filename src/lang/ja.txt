@@ -37,6 +37,7 @@ The link process did not start = 接続プロセスが起動しませんでし�
 Another program answered instead of the link process = 接続プロセスではなく別のプログラムが応答しました
 Windows Remote Desktop Services do not start: {0} = Windows のリモート デスクトップ サービスが起動しません: {0}
 Windows did not take back: {0}. Check the cable, choose Exit and start Second seat again = Windows に戻せませんでした: {0}。ケーブルを確認し、「終了」を選んでから Second seat をもう一度起動してください
+Windows does not see {0}. Check the cable = Windows が {0} を認識していません。ケーブルを確認してください
 found {0} devices, need exactly one = {0} 台のデバイスが見つかりました。ちょうど 1 台である必要があります
 device did not open its door, service {0} = デバイスを開けませんでした。サービス {0}
 Windows wants a reboot = Windows の再起動が必要です

@@ -135,8 +135,8 @@ Read `service.log` first, then `log\link.log` and `log\freerdp.log`.
 | `Windows did not let … in, code …` | Windows refused the sign-in | Check the password by signing in normally. If it is right, look at event 226 in *Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational*: `0x80070005` means this Windows build does not allow another user in a child session. Update Windows |
 | `… code 0002000c` | Remote Desktop Services do not listen yet | Wait a little after a reboot, try again |
 | `The desktop did not appear` | | See step 4 |
-| `found N devices, need exactly one` | `devices` matches none or several | Fix the `vid:pid`, or use another device |
-| `did not return`, `Windows did not take back` | A device was not given back | Replug it, choose *Exit* in the tray icon and start *Second seat* from the Start menu. By hand: remove the device in Device Manager, scan for hardware changes |
+| `Windows does not see …`, `found N devices, need exactly one` | `devices` matches none or several | Check the cable, fix the `vid:pid`, or use another device |
+| `did not return`, `Windows did not take back` | Windows refused to remove the device, so it still has the WinUSB driver. Being unplugged is not a reason: closing then makes Windows forget the driver | Choose *Exit* in the tray icon and start *Second seat* from the Start menu. By hand: remove the device in Device Manager, scan for hardware changes |
 | `The service is not responding` (tray) | It is not running | `Get-Service Seat`, start it. If `Seat.exe` is gone, Defender took it, see README. Whether to allow it is the person's decision |
 
 `C:\ProgramData\Seat\seat.json` holds the settings after the install and can be edited there while the seat is closed.
@@ -158,6 +158,7 @@ Stuck, or fixed something others will hit too? Open an issue or a pull request a
 | `Session.cs` | Starting processes in other sessions, child session calls |
 | `SeatDoor.cs`, `SeatTray.cs`, `SeatPause.cs` | The pipe between the service and the tray, the tray icon, the `hold` file |
 | `SeatSetup.cs` | The setup: the window, `/quiet`, `/remove` |
+| `Version.cs`, `version.rc` | The name and version every file carries. `Version.cs` is the only place to change the number |
 | `Lang.cs`, `lang\*.txt` | Translations: one file per language, named after its code (`ru`, `pt`, `zh-Hans`), lines `English = translation`. A new file is all a new language needs. The logs stay English |
 | `seateye.cpp` | Test helper: records what arrives inside the seat |
 | `tests\input.cmd` | Checks how HID reports become keys and buttons. Needs neither the service nor a keyboard |

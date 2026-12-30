@@ -37,6 +37,7 @@ The link process did not start = Der Verbindungsprozess ist nicht gestartet
 Another program answered instead of the link process = Statt des Verbindungsprozesses hat ein anderes Programm geantwortet
 Windows Remote Desktop Services do not start: {0} = Die Windows-Remotedesktopdienste starten nicht: {0}
 Windows did not take back: {0}. Check the cable, choose Exit and start Second seat again = Windows hat nicht zurückgenommen: {0}. Kabel prüfen, „Beenden“ wählen und Second seat neu starten
+Windows does not see {0}. Check the cable = Windows erkennt {0} nicht. Bitte das Kabel prüfen
 found {0} devices, need exactly one = {0} Geräte gefunden, es muss genau eines sein
 device did not open its door, service {0} = Das Gerät ließ sich nicht öffnen, Dienst {0}
 Windows wants a reboot = Windows verlangt einen Neustart

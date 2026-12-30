@@ -70,16 +70,18 @@ static class UsbDevice
         return found;
     }
 
-    static IntPtr Connected() { return SetupDiGetClassDevsW(IntPtr.Zero, "USB", IntPtr.Zero, 6); }
+    static IntPtr Devices(bool unplugged) { const int Present = 2, AllClasses = 4; return SetupDiGetClassDevsW(IntPtr.Zero, "USB", IntPtr.Zero, unplugged ? AllClasses : AllClasses | Present); }
 
-    public static int Count(string id) { var set = Connected(); try { return Find(set, id).Count; } finally { SetupDiDestroyDeviceInfoList(set); } }
+    static List<string> Names(string id, bool unplugged) { var set = Devices(unplugged); try { return Find(set, id).Select(f => f.Value).ToList(); } finally { SetupDiDestroyDeviceInfoList(set); } }
+
+    public static int Count(string id) { return Names(id, false).Count; }
 
     static void With(string id, Action<IntPtr, Node, string> work)
     {
-        var set = Connected();
+        var set = Devices(false);
         try
         {
-            var found = Find(set, id); if (found.Count != 1) throw new Exception("found " + found.Count + " devices, need exactly one");
+            var found = Find(set, id); if (found.Count == 0) throw new Exception("Windows does not see " + id + ". Check the cable"); if (found.Count != 1) throw new Exception("found " + found.Count + " devices, need exactly one");
             work(set, found[0].Key, found[0].Value);
         }
         finally { SetupDiDestroyDeviceInfoList(set); }
@@ -92,6 +94,8 @@ static class UsbDevice
     }
 
     static string Service(string instance) { using (var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\" + instance)) return k == null ? "" : (string)k.GetValue("Service", ""); }
+
+    static bool Taken(string instance) { return Service(instance).Equals("WINUSB", StringComparison.OrdinalIgnoreCase); }
 
     static void SetClass(IntPtr set, ref Node node, Guid cls) { var g = cls.ToString("B"); Check(SetupDiSetDeviceRegistryPropertyW(set, ref node, 8, g, (g.Length + 1) * 2), "device class"); }
 
@@ -127,13 +131,12 @@ static class UsbDevice
         if (!Wait(() => Path(id) != null, 8)) throw new Exception("device did not open its door, service " + Service(instance));
     }
 
+    // Windows remembers the driver of an unplugged device, so a keyboard pulled out of an open seat would come back dead.
     public static void Give(string id)
     {
-        string instance = null; Exception why = null;
-        if (!Wait(() => { try { With(id, (set, node, name) => instance = name); return true; } catch (Exception e) { why = e; return false; } }, 5)) throw why;
-        if (!Service(instance).Equals("WINUSB", StringComparison.OrdinalIgnoreCase)) return;
-        Pnp("/remove-device \"" + instance + "\""); Pnp("/scan-devices");
-        if (!Wait(() => { var s = Service(instance); return s != "" && !s.Equals("WINUSB", StringComparison.OrdinalIgnoreCase); }, 10)) throw new Exception("Windows did not take the device back, service '" + Service(instance) + "'");
+        var taken = Names(id, true).Where(Taken).ToList(); if (taken.Count == 0) return;
+        foreach (var instance in taken) Pnp("/remove-device \"" + instance + "\""); Pnp("/scan-devices");
+        if (!Wait(() => !Names(id, true).Any(Taken) && Names(id, false).All(i => Service(i) != ""), 10)) throw new Exception("Windows did not take the device back, services: " + string.Join(", ", Names(id, true).Select(Service)));
     }
 
     static string Path(string id)
