@@ -44,6 +44,8 @@ and Ninja. The C# part needs nothing: it uses the compiler inside Windows (`Micr
 
 Goal: `freerdp\dist` with `include`, `lib` and `bin`, built from source with our patch.
 
+`get-freerdp.ps1` does steps 1 to 3 with the versions named above; it needs git and 7-Zip. GitHub builds the setup this way too, see `.github\workflows\build.yml`.
+
 1. Unpack a FreeRDP 3.x source release (github.com/FreeRDP/FreeRDP/releases) into `freerdp\freerdp-<version>`.
 2. Apply `freerdp.patch` inside it (`git apply` or `patch -p1`). If it does not apply to a newer version, first look whether upstream
    already has the change, then redo it by hand:

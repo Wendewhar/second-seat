@@ -104,6 +104,17 @@ To build it yourself, or if something goes wrong, give it to your AI agent (Clau
 
 If a keyboard or mouse stays dead after a crash, restart the `Seat` service or reboot: it gives the devices back.
 
+## Code signing policy
+
+Releases are not signed yet; we are applying for a certificate. Once we have it: free code signing provided by [SignPath.io](https://signpath.io), certificate by
+[SignPath Foundation](https://signpath.org).
+
+- Signed files are built from this repository [on GitHub](.github/workflows/build.yml), and every release is approved by hand.
+- Committers and reviewers: [cziberpv](https://github.com/cziberpv) and [cziberpv-claude](https://github.com/cziberpv-claude), the account of the AI agent that works for them.
+  Approver: [cziberpv](https://github.com/cziberpv).
+- Privacy: this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+  It has no telemetry and no update check. Its Remote Desktop connection stays inside the PC.
+
 ## Related work
 
 - [OpenStreamMS](https://github.com/OpenstreamCo/OpenStreamMultiSeat): local seats and Moonlight streaming, more than two seats, an installer. Needs Windows to allow several sessions.
