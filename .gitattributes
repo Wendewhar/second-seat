@@ -2,3 +2,4 @@ freerdp.patch -text
 *.cmd text eol=crlf
 *.gif binary
 *.mp4 binary
+*.ps1 text eol=crlf

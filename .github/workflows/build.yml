@@ -1,0 +1,28 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+      - run: .\get-freerdp.ps1
+        shell: powershell
+      - run: .\build-freerdp.cmd
+        shell: cmd
+      - run: .\build.cmd
+        shell: cmd
+      - run: for %%t in (tests\*.cmd) do call %%t || exit /b 1
+        shell: cmd
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SecondSeatSetup
+          path: SecondSeatSetup.exe
+          if-no-files-found: error
