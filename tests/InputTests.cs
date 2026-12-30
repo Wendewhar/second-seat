@@ -73,9 +73,26 @@ static class InputTests
             throw new Exception("Mouse buttons or axes decoded incorrectly.");
     }
 
+    static void LogitechReceiver()
+    {
+        // The mouse behind a Logitech USB receiver, report 2, as in Linux hid-logitech-dj.c. X and Y take 12 bits each.
+        var mouse = new Layout(new byte[] {
+            0x05, 0x01, 0x09, 0x02, 0xa1, 0x01, 0x85, 0x02, 0x09, 0x01, 0xa1, 0x00, 0x05, 0x09, 0x19, 0x01, 0x29, 0x10, 0x15, 0x00, 0x25, 0x01, 0x95, 0x10, 0x75, 0x01, 0x81, 0x02,
+            0x05, 0x01, 0x16, 0x01, 0xf8, 0x26, 0xff, 0x07, 0x75, 0x0c, 0x95, 0x02, 0x09, 0x30, 0x09, 0x31, 0x81, 0x06, 0x15, 0x81, 0x25, 0x7f, 0x75, 0x08, 0x95, 0x01, 0x09, 0x38, 0x81, 0x06,
+            0x05, 0x0c, 0x0a, 0x38, 0x02, 0x95, 0x01, 0x81, 0x06, 0xc0, 0xc0
+        });
+        var pressed = new HashSet<uint>(); var axes = new Dictionary<uint, int>();
+        // Left and middle button, X +300, Y -2, one step of the wheel down.
+        if (!mouse.Decode(new byte[] { 2, 5, 0, 0x2c, 0xe1, 0xff, 0xff, 0 }, pressed, axes) ||
+            !pressed.SetEquals(new uint[] { 0x90001, 0x90003 }) || axes[0x10030] != 300 || axes[0x10031] != -2 || axes[0x10038] != -1 || axes[0xc0238] != 0)
+            throw new Exception("Logitech receiver: " + string.Join(", ", pressed.Select(u => u.ToString("X"))) + "; " + string.Join(", ", axes.Select(a => a.Key.ToString("X") + "=" + a.Value)));
+        if (mouse.Decode(new byte[] { 0x10, 1, 0x41, 4, 0, 0, 0 }, pressed, axes)) throw new Exception("A Logitech service message was taken for the mouse.");
+        Check(mouse, pressed, new byte[] { 2, 0, 0, 0, 0, 0, 0, 0 });
+    }
+
     static int Main()
     {
-        try { AlloyFps(); OtherLayouts(); Console.WriteLine("HID input tests passed."); return 0; }
+        try { AlloyFps(); OtherLayouts(); LogitechReceiver(); Console.WriteLine("HID input tests passed."); return 0; }
         catch (Exception e) { Console.Error.WriteLine(e.Message); return 1; }
     }
 }
