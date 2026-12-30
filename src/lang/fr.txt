@@ -81,3 +81,5 @@ Run the setup from the desktop of the person who owns the first seat. = Lancez l
 The second seat needs an account of its own, not the one you are using now. = Le second poste a besoin de son propre compte, pas de celui que vous utilisez en ce moment.
 Windows did not accept this account: {0}. = Windows n’a pas accepté ce compte : {0}.
 The second seat is open. Close it from the tray icon and try again. = Le second poste est ouvert. Fermez-le avec l’icône près de l’horloge et réessayez.
+This adds a Windows service that runs as SYSTEM. While the seat is open, it also changes a few Windows settings and puts them back on closing. = Un service Windows exécuté en tant que SYSTEM est ajouté. Tant que le poste est ouvert, il modifie aussi quelques réglages de Windows et les rétablit à la fermeture.
+What exactly changes = Ce qui change exactement

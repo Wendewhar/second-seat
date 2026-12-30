@@ -81,3 +81,5 @@ Run the setup from the desktop of the person who owns the first seat. = 1人目�
 The second seat needs an account of its own, not the one you are using now. = 2人目の席には専用のアカウントが必要です。現在使用中のアカウントは使えません。
 Windows did not accept this account: {0}. = Windows がこのアカウントを受け付けませんでした: {0}。
 The second seat is open. Close it from the tray icon and try again. = 2人目の席は使用中です。時計の横のアイコンから閉じて、もう一度お試しください。
+This adds a Windows service that runs as SYSTEM. While the seat is open, it also changes a few Windows settings and puts them back on closing. = SYSTEM として動作する Windows サービスが追加されます。席が開いている間は Windows の設定もいくつか変更し、閉じると元に戻します。
+What exactly changes = 変更される内容

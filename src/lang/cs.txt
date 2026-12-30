@@ -81,3 +81,5 @@ Run the setup from the desktop of the person who owns the first seat. = Spusťte
 The second seat needs an account of its own, not the one you are using now. = Druhé místo potřebuje vlastní účet, ne ten, který právě používáte.
 Windows did not accept this account: {0}. = Windows tento účet nepřijaly: {0}.
 The second seat is open. Close it from the tray icon and try again. = Druhé místo je otevřené. Zavřete ho ikonou vedle hodin a zkuste to znovu.
+This adds a Windows service that runs as SYSTEM. While the seat is open, it also changes a few Windows settings and puts them back on closing. = Přidá se služba Windows, která běží jako SYSTEM. Dokud je místo otevřené, mění také několik nastavení Windows a při zavření je vrátí zpět.
+What exactly changes = Co přesně se mění

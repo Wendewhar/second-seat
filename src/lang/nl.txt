@@ -81,3 +81,5 @@ Run the setup from the desktop of the person who owns the first seat. = Start de
 The second seat needs an account of its own, not the one you are using now. = De tweede werkplek heeft een eigen account nodig, niet het account dat u nu gebruikt.
 Windows did not accept this account: {0}. = Windows heeft dit account niet geaccepteerd: {0}.
 The second seat is open. Close it from the tray icon and try again. = De tweede werkplek is open. Sluit die via het pictogram naast de klok en probeer het opnieuw.
+This adds a Windows service that runs as SYSTEM. While the seat is open, it also changes a few Windows settings and puts them back on closing. = Er wordt een Windows-service toegevoegd die als SYSTEM draait. Zolang de plek open is, wijzigt die ook enkele Windows-instellingen en zet ze bij het sluiten terug.
+What exactly changes = Wat er precies verandert

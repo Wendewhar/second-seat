@@ -81,3 +81,5 @@ Run the setup from the desktop of the person who owns the first seat. = 请在�
 The second seat needs an account of its own, not the one you are using now. = 第二席位需要自己的帐户，不能使用您当前的帐户。
 Windows did not accept this account: {0}. = Windows 不接受此帐户：{0}。
 The second seat is open. Close it from the tray icon and try again. = 第二席位正在使用。请通过时钟旁边的图标关闭它，然后重试。
+This adds a Windows service that runs as SYSTEM. While the seat is open, it also changes a few Windows settings and puts them back on closing. = 将添加一个以 SYSTEM 身份运行的 Windows 服务。座位打开期间，它还会更改一些 Windows 设置，关闭时会恢复。
+What exactly changes = 具体更改内容

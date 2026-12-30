@@ -81,3 +81,5 @@ Run the setup from the desktop of the person who owns the first seat. = Запу
 The second seat needs an account of its own, not the one you are using now. = Другому місцю потрібен свій обліковий запис, а не той, у якому ви зараз працюєте.
 Windows did not accept this account: {0}. = Windows не прийняла цей обліковий запис: {0}.
 The second seat is open. Close it from the tray icon and try again. = Друге місце відкрито. Закрийте його через значок біля годинника та спробуйте ще раз.
+This adds a Windows service that runs as SYSTEM. While the seat is open, it also changes a few Windows settings and puts them back on closing. = Буде додано службу Windows із правами SYSTEM. Поки місце відкрите, вона також змінює кілька налаштувань Windows, а після закриття повертає їх.
+What exactly changes = Що саме змінюється

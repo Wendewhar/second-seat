@@ -81,3 +81,5 @@ Run the setup from the desktop of the person who owns the first seat. = Kurulumu
 The second seat needs an account of its own, not the one you are using now. = İkinci koltuk için şu anda kullandığınız hesap değil, ayrı bir hesap gerekiyor.
 Windows did not accept this account: {0}. = Windows bu hesabı kabul etmedi: {0}.
 The second seat is open. Close it from the tray icon and try again. = İkinci koltuk açık. Saatin yanındaki simgeden kapatıp yeniden deneyin.
+This adds a Windows service that runs as SYSTEM. While the seat is open, it also changes a few Windows settings and puts them back on closing. = SYSTEM olarak çalışan bir Windows hizmeti eklenir. Yer açıkken birkaç Windows ayarını da değiştirir ve kapanınca geri alır.
+What exactly changes = Tam olarak ne değişiyor

@@ -24,8 +24,6 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Second seat setup")]
-[assembly: AssemblyProduct("Second seat")]
-[assembly: AssemblyVersion("0.1.2.0")]
 
 class Choice
 {
@@ -311,6 +309,8 @@ class SetupForm : Form
         Wide(new Label { Text = Lang.Of("What belongs to the second person?"), Font = Big, AutoSize = true, Margin = new Padding(3, 0, 3, 10) });
         Row("Monitor", monitor, null); Row("Sound", sound, null); Row("Mouse", mouse, findMouse); Row("Keyboard", keyboard, findKeyboard); Row("Windows account", user, null); Row("Password", password, null);
         Wide(about); user.TextChanged += (s, e) => Explain();
+        var changes = new LinkLabel { Text = Lang.Of("What exactly changes"), AutoSize = true, Margin = new Padding(3, 0, 3, 10) }; changes.LinkClicked += (s, e) => Process.Start("explorer.exe", "https://github.com/cziberpv/second-seat#what-it-changes-in-windows");
+        Wide(new Label { Text = Lang.Of("This adds a Windows service that runs as SYSTEM. While the seat is open, it also changes a few Windows settings and puts them back on closing."), AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(3, 10, 3, 0) }); Wide(changes);
         Wide(said); go.AutoSize = true; go.Padding = new Padding(14, 3, 14, 3); go.Anchor = AnchorStyles.Right; table.Controls.Add(go); table.SetColumnSpan(go, 3); Controls.Add(table);
 
         monitor.DropDown += (s, e) => Fill(monitor, Hardware.SpareMonitors(), null); sound.DropDown += (s, e) => Fill(sound, Hardware.Sounds(), null); monitor.SelectionChangeCommitted += (s, e) => Flash((Choice)monitor.SelectedItem);

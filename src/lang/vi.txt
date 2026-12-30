@@ -81,3 +81,5 @@ Run the setup from the desktop of the person who owns the first seat. = Hãy ch�
 The second seat needs an account of its own, not the one you are using now. = Chỗ thứ hai cần tài khoản riêng, không phải tài khoản bạn đang dùng.
 Windows did not accept this account: {0}. = Windows không chấp nhận tài khoản này: {0}.
 The second seat is open. Close it from the tray icon and try again. = Chỗ thứ hai đang mở. Hãy đóng bằng biểu tượng cạnh đồng hồ rồi thử lại.
+This adds a Windows service that runs as SYSTEM. While the seat is open, it also changes a few Windows settings and puts them back on closing. = Một dịch vụ Windows chạy với quyền SYSTEM sẽ được thêm vào. Khi chỗ ngồi đang mở, dịch vụ này cũng thay đổi vài cài đặt Windows và khôi phục lại khi đóng.
+What exactly changes = Cụ thể những gì thay đổi
