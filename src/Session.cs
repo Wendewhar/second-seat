@@ -61,7 +61,9 @@ static class Session
     // Signing in works without this group, but unlocking the seat after a dropped connection does not.
     public static void AllowUnlock(SecurityIdentifier who)
     {
-        const int AlreadyThere = 1378; var group = ((NTAccount)new SecurityIdentifier(WellKnownSidType.BuiltinRemoteDesktopUsersSid, null).Translate(typeof(NTAccount))).Value.Split('\\')[1];
+        const int AlreadyThere = 1378; string group;
+        try { group = ((NTAccount)new SecurityIdentifier(WellKnownSidType.BuiltinRemoteDesktopUsersSid, null).Translate(typeof(NTAccount))).Value.Split('\\')[1]; }
+        catch (IdentityNotMappedException) { Files.Note("this Windows has no group Remote Desktop Users: signing in goes on, unlocking after a dropped connection may not work"); return; }
         var raw = new byte[who.BinaryLength]; who.GetBinaryForm(raw, 0); var sid = Marshal.AllocHGlobal(raw.Length); Marshal.Copy(raw, 0, sid, raw.Length);
         var answer = NetLocalGroupAddMembers(null, group, 0, ref sid, 1); Marshal.FreeHGlobal(sid);
         if (answer != AlreadyThere) Files.Note(who + " added to " + group + ": " + answer);
