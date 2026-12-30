@@ -74,6 +74,7 @@ Two sound outputs are called {0}. Rename one in Settings > System > Sound. = Có
 This device = Thiết bị này
 {0} is not connected through USB. Bluetooth does not work, a cable or a USB receiver does. = {0} không được kết nối qua USB. Bluetooth không dùng được, hãy dùng cáp hoặc đầu thu USB.
 Windows sees {0} devices of this model ({1}) and cannot tell them apart. The second seat needs a different model. = Windows thấy {0} thiết bị cùng mẫu này ({1}) và không phân biệt được. Chỗ thứ hai cần một mẫu khác.
+This is the mouse you pressed Find with. Press Find with another mouse or from the keyboard, then move this one. = Đây là chuột bạn đã dùng để nhấn Tìm. Hãy nhấn Tìm bằng chuột khác hoặc bàn phím, rồi di chuyển chuột này.
 This device shares a USB receiver with your own mouse, and the second seat takes the whole receiver. = Thiết bị này dùng chung đầu thu USB với chuột của bạn, mà chỗ thứ hai sẽ lấy toàn bộ đầu thu.
 Done. The icon with two monitors next to the clock (look under ^ too) opens and closes the second seat. = Xong. Biểu tượng hai màn hình cạnh đồng hồ (xem cả trong mũi tên ^) dùng để mở và đóng chỗ thứ hai.
 Remove Second seat? The Windows account of the second person and their files stay. = Gỡ Second seat? Tài khoản Windows và tệp của người thứ hai vẫn được giữ lại.

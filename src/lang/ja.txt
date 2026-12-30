@@ -74,6 +74,7 @@ Two sound outputs are called {0}. Rename one in Settings > System > Sound. = {0}
 This device = このデバイス
 {0} is not connected through USB. Bluetooth does not work, a cable or a USB receiver does. = {0} は USB で接続されていません。Bluetooth は使えません。ケーブルか USB レシーバーで接続してください。
 Windows sees {0} devices of this model ({1}) and cannot tell them apart. The second seat needs a different model. = 同じモデル ({1}) のデバイスが {0} 台あり、Windows では区別できません。2人目の席には別のモデルが必要です。
+This is the mouse you pressed Find with. Press Find with another mouse or from the keyboard, then move this one. = これは「検出」を押したマウスです。別のマウスかキーボードで「検出」を押してから、このマウスを動かしてください。
 This device shares a USB receiver with your own mouse, and the second seat takes the whole receiver. = このデバイスは自分のマウスと同じ USB レシーバーを使っています。2人目の席はレシーバーごと使用します。
 Done. The icon with two monitors next to the clock (look under ^ too) opens and closes the second seat. = 完了しました。時計の横にある 2 台のモニターのアイコン (^ の中も確認してください) で、2人目の席を開いたり閉じたりできます。
 Remove Second seat? The Windows account of the second person and their files stay. = Second seat を削除しますか? 2人目の人の Windows アカウントとファイルは残ります。

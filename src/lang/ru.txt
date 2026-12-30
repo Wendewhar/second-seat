@@ -74,6 +74,7 @@ Two sound outputs are called {0}. Rename one in Settings > System > Sound. = Д�
 This device = Это устройство
 {0} is not connected through USB. Bluetooth does not work, a cable or a USB receiver does. = {0} подключено не по USB. Bluetooth не подойдёт, нужен провод или USB-приёмник.
 Windows sees {0} devices of this model ({1}) and cannot tell them apart. The second seat needs a different model. = Устройств этой модели ({1}) подключено {0}, и Windows их не различает. Второму месту нужна другая модель.
+This is the mouse you pressed Find with. Press Find with another mouse or from the keyboard, then move this one. = Этой мышью вы нажали «Найти». Нажмите «Найти» другой мышью или с клавиатуры, а потом подвигайте эту.
 This device shares a USB receiver with your own mouse, and the second seat takes the whole receiver. = У этого устройства общий USB-приёмник с вашей мышью, а второе место забирает приёмник целиком.
 Done. The icon with two monitors next to the clock (look under ^ too) opens and closes the second seat. = Готово. Второе место открывает и закрывает значок с двумя мониторами возле часов. Если его не видно, загляните под стрелку ^.
 Remove Second seat? The Windows account of the second person and their files stay. = Удалить Second seat? Учётная запись второго человека и его файлы останутся.

@@ -90,9 +90,18 @@ static class InputTests
         Check(mouse, pressed, new byte[] { 2, 0, 0, 0, 0, 0, 0, 0 });
     }
 
+    static void Same(object expected, object got) { if (!Equals(expected, got)) throw new Exception("Expected " + (expected ?? "null") + ", got " + (got ?? "null")); }
+
+    static void Names()
+    {
+        const string First = @"USB\VID_046D&PID_C534\5&1&0&3", Second = @"USB\VID_046D&PID_C534\5&1&0&4", Face = @"USB\VID_046D&PID_C534&MI_01\6&1&0&0001";
+        Same(true, UsbDevice.Is("046d:c534", First)); Same(true, UsbDevice.Is("046D:C534", Second)); Same(false, UsbDevice.Is("046D:C534", Face));
+        Same(true, UsbDevice.Is("046D:C534@5&1&0&3", First)); Same(false, UsbDevice.Is("046D:C534@5&1&0&3", Second)); Same(false, UsbDevice.Is("046D:C52F", First));
+    }
+
     static int Main()
     {
-        try { AlloyFps(); OtherLayouts(); LogitechReceiver(); Console.WriteLine("HID input tests passed."); return 0; }
+        try { AlloyFps(); OtherLayouts(); LogitechReceiver(); Names(); Console.WriteLine("HID input tests passed."); return 0; }
         catch (Exception e) { Console.Error.WriteLine(e.Message); return 1; }
     }
 }

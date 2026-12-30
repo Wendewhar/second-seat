@@ -74,6 +74,7 @@ Two sound outputs are called {0}. Rename one in Settings > System > Sound. = 有
 This device = 此设备
 {0} is not connected through USB. Bluetooth does not work, a cable or a USB receiver does. = {0} 不是通过 USB 连接的。蓝牙不可用，请使用连接线或 USB 接收器。
 Windows sees {0} devices of this model ({1}) and cannot tell them apart. The second seat needs a different model. = Windows 发现 {0} 个该型号（{1}）的设备，无法区分它们。第二席位需要使用不同的型号。
+This is the mouse you pressed Find with. Press Find with another mouse or from the keyboard, then move this one. = 您是用这个鼠标按的“查找”。请用另一个鼠标或键盘按“查找”，然后移动这个鼠标。
 This device shares a USB receiver with your own mouse, and the second seat takes the whole receiver. = 此设备与您自己的鼠标共用一个 USB 接收器，而第二席位会接管整个接收器。
 Done. The icon with two monitors next to the clock (look under ^ too) opens and closes the second seat. = 完成。时钟旁边带两台显示器的图标（也可以点 ^ 箭头查看）用于打开和关闭第二席位。
 Remove Second seat? The Windows account of the second person and their files stay. = 要删除 Second seat 吗？第二个人的 Windows 帐户和文件会保留。

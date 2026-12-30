@@ -86,7 +86,7 @@ The person can run `SecondSeatSetup.exe` and choose everything in its window. To
 | `user`, `password` | The second account. The setup encrypts the password (DPAPI, readable by administrators) and deletes this file. Let the person type it in themselves | |
 | `monitor` | A unique part of the monitor's device path, such as `AOC2790` | `Get-PnpDevice -Class Monitor -PresentOnly`, second part of `InstanceId`. For two identical monitors take the `UID…` at its end |
 | `size`, `scale` | The seat's resolution and desktop scale in percent | The recommended values in Settings > Display with that monitor selected, or ask |
-| `devices` | `vid:pid` of the seat's keyboard and mouse, USB only. Each must match exactly one connected device, so two identical mice will not do | `Get-PnpDevice -Class Mouse,Keyboard -PresentOnly`, `VID_` and `PID_` in `InstanceId` |
+| `devices` | `vid:pid` of the seat's keyboard and mouse, each must match exactly one connected device. For one of two identical devices add `@` and the last part of its USB `InstanceId`: `046D:C534@5&1A2B3C&0&3`. | `Get-PnpDevice -Class Mouse,Keyboard -PresentOnly`, `VID_` and `PID_` in `InstanceId` |
 | `sound` | A unique part of the output's name. Empty: the default output of the PC | `Get-PnpDevice -Class AudioEndpoint -PresentOnly`. If two outputs have the same name, rename one in Settings > Sound |
 | `tune` | Leave `gfx=1 ack=1`. Other values crashed things, see FINDINGS | |
 | `hold`, `games` | Optional: while one of `games` runs in the seat, the file `hold` exists. For pausing background GPU jobs | |

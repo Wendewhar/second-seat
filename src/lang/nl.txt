@@ -74,6 +74,7 @@ Two sound outputs are called {0}. Rename one in Settings > System > Sound. = Twe
 This device = Dit apparaat
 {0} is not connected through USB. Bluetooth does not work, a cable or a USB receiver does. = {0} is niet via USB aangesloten. Bluetooth werkt niet, een kabel of een USB-ontvanger wel.
 Windows sees {0} devices of this model ({1}) and cannot tell them apart. The second seat needs a different model. = Windows ziet {0} apparaten van dit model ({1}) en kan ze niet uit elkaar houden. De tweede werkplek heeft een ander model nodig.
+This is the mouse you pressed Find with. Press Find with another mouse or from the keyboard, then move this one. = Met deze muis hebt u op Zoeken geklikt. Druk op Zoeken met een andere muis of via het toetsenbord en beweeg daarna deze.
 This device shares a USB receiver with your own mouse, and the second seat takes the whole receiver. = Dit apparaat deelt een USB-ontvanger met uw eigen muis, en de tweede werkplek neemt de hele ontvanger over.
 Done. The icon with two monitors next to the clock (look under ^ too) opens and closes the second seat. = Klaar. Het pictogram met twee monitoren naast de klok (kijk ook onder het pijltje ^) opent en sluit de tweede werkplek.
 Remove Second seat? The Windows account of the second person and their files stay. = Second seat verwijderen? Het Windows-account van de tweede persoon en de bestanden blijven staan.

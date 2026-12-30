@@ -74,6 +74,7 @@ Two sound outputs are called {0}. Rename one in Settings > System > Sound. = Due
 This device = Questo dispositivo
 {0} is not connected through USB. Bluetooth does not work, a cable or a USB receiver does. = {0} non è collegato tramite USB. Il Bluetooth non va bene, un cavo o un ricevitore USB sì.
 Windows sees {0} devices of this model ({1}) and cannot tell them apart. The second seat needs a different model. = Windows vede {0} dispositivi di questo modello ({1}) e non riesce a distinguerli. Per la seconda postazione serve un modello diverso.
+This is the mouse you pressed Find with. Press Find with another mouse or from the keyboard, then move this one. = Questo è il mouse con cui ha premuto Trova. Prema Trova con un altro mouse o dalla tastiera, poi muova questo.
 This device shares a USB receiver with your own mouse, and the second seat takes the whole receiver. = Questo dispositivo condivide un ricevitore USB con il tuo mouse, e la seconda postazione prende l’intero ricevitore.
 Done. The icon with two monitors next to the clock (look under ^ too) opens and closes the second seat. = Fatto. L’icona con due monitor accanto all’orologio (guarda anche sotto la freccia ^) apre e chiude la seconda postazione.
 Remove Second seat? The Windows account of the second person and their files stay. = Rimuovere Second seat? L’account Windows della seconda persona e i suoi file restano.

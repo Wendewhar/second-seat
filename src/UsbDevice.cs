@@ -5,10 +5,12 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
+// The name of a device in the settings: "vid:pid" on USB, "vid:pid@instance" when several of that model are plugged in.
 static class UsbDevice
 {
     static readonly Guid Door = new Guid("5EA70001-2212-4A1E-9C35-0D15EA5E5EA7");
@@ -35,6 +37,9 @@ static class UsbDevice
     [DllImport("setupapi", SetLastError = true)] static extern bool SetupDiEnumDeviceInterfaces(IntPtr set, IntPtr node, ref Guid cls, int index, ref Opening opening);
     [DllImport("setupapi", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool SetupDiGetDeviceInterfaceDetailW(IntPtr set, ref Opening opening, IntPtr detail, int size, out int needed, IntPtr node);
     [DllImport("setupapi")] static extern bool SetupDiDestroyDeviceInfoList(IntPtr set);
+    [DllImport("cfgmgr32", CharSet = CharSet.Unicode)] static extern int CM_Locate_DevNodeW(out uint node, string id, int flags);
+    [DllImport("cfgmgr32")] static extern int CM_Get_Parent(out uint parent, uint node, int flags);
+    [DllImport("cfgmgr32", CharSet = CharSet.Unicode)] static extern int CM_Get_Device_IDW(uint node, StringBuilder id, int size, int flags);
     [DllImport("newdev", SetLastError = true)] static extern bool DiInstallDevice(IntPtr parent, IntPtr set, ref Node node, ref Driver driver, int flags, out bool reboot);
     [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)] static extern SafeFileHandle CreateFileW(string path, uint access, int share, IntPtr security, int how, uint flags, IntPtr template);
 
@@ -60,13 +65,30 @@ static class UsbDevice
         int n; return WinUsb_ControlTransfer(face, new Setup { Type = type, Request = request, Value = (ushort)value, Index = (ushort)index, Length = (ushort)data.Length }, data, data.Length, out n, IntPtr.Zero);
     }
 
-    static string Prefix(string id) { var p = id.ToUpperInvariant().Split(':'); return "VID_" + p[0] + "&PID_" + p[1]; }
+    static string InstanceOf(string path) { var p = path.Split('#'); return p.Length > 3 && p[0].StartsWith(@"\\?\") ? p[0].Substring(4) + "\\" + p[1] + "\\" + p[2] : null; }
+
+    // Two receivers of one model differ only in the instance, which comes from the serial number or the port.
+    public static string Exact(string id, string path)
+    {
+        uint node; var name = new StringBuilder(400); var start = "USB\\" + Prefix(id) + "\\"; if (CM_Locate_DevNodeW(out node, InstanceOf(path), 0) != 0) return id;
+        do { if (CM_Get_Device_IDW(node, name, name.Capacity, 0) == 0 && name.ToString().StartsWith(start, StringComparison.OrdinalIgnoreCase)) return id + "@" + name.ToString().Substring(start.Length); }
+        while (CM_Get_Parent(out node, node, 0) == 0);
+        return id;
+    }
+
+    public static bool Is(string id, string instance)
+    {
+        var start = "USB\\" + Prefix(id) + "\\"; var at = id.IndexOf('@');
+        return at < 0 ? instance.StartsWith(start, StringComparison.OrdinalIgnoreCase) : instance.Equals(start + id.Substring(at + 1), StringComparison.OrdinalIgnoreCase);
+    }
+
+    static string Prefix(string id) { var p = id.Split('@')[0].ToUpperInvariant().Split(':'); return "VID_" + p[0] + "&PID_" + p[1]; }
 
     static List<KeyValuePair<Node, string>> Find(IntPtr set, string id)
     {
         var found = new List<KeyValuePair<Node, string>>(); var node = new Node { Size = Marshal.SizeOf(typeof(Node)) }; var name = new char[400]; int n;
         for (int i = 0; SetupDiEnumDeviceInfo(set, i, ref node); i++)
-            if (SetupDiGetDeviceInstanceIdW(set, ref node, name, name.Length, out n)) { var full = new string(name, 0, n - 1); if (full.StartsWith("USB\\" + Prefix(id) + "\\", StringComparison.OrdinalIgnoreCase)) found.Add(new KeyValuePair<Node, string>(node, full)); }
+            if (SetupDiGetDeviceInstanceIdW(set, ref node, name, name.Length, out n)) { var full = new string(name, 0, n - 1); if (Is(id, full)) found.Add(new KeyValuePair<Node, string>(node, full)); }
         return found;
     }
 
@@ -147,7 +169,7 @@ static class UsbDevice
             for (int i = 0, n; SetupDiEnumDeviceInterfaces(set, IntPtr.Zero, ref door, i, ref o); i++)
             {
                 Marshal.WriteInt32(b, 8); if (!SetupDiGetDeviceInterfaceDetailW(set, ref o, b, 2048, out n, IntPtr.Zero)) continue;
-                var path = Marshal.PtrToStringUni(b + 4); if (path.IndexOf(Prefix(id), StringComparison.OrdinalIgnoreCase) >= 0) return path;
+                var path = Marshal.PtrToStringUni(b + 4); if (Is(id, InstanceOf(path) ?? "")) return path;
             }
             return null;
         }

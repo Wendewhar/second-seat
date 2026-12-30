@@ -83,6 +83,8 @@ static class Hardware
     // null: not a USB device
     public static string UsbId(string path) { var m = Regex.Match(path, "VID_([0-9A-F]{4})&PID_([0-9A-F]{4})", RegexOptions.IgnoreCase); return m.Success ? (m.Groups[1].Value + ":" + m.Groups[2].Value).ToUpperInvariant() : null; }
 
+    public static string DeviceId(string path) { var usb = UsbId(path); return usb == null ? null : UsbDevice.Count(usb) > 1 ? UsbDevice.Exact(usb, path) : usb; }
+
     public static string ProductName(string path)
     {
         using (var device = CreateFileW(path, 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero)) { var name = new StringBuilder(128); return !device.IsInvalid && HidD_GetProductString(device, name, 254) ? name.ToString().Trim() : ""; }
@@ -297,7 +299,7 @@ class SetupForm : Form
     readonly TextBox password = new TextBox { UseSystemPasswordChar = true }; readonly Label mouse = new Label(), keyboard = new Label(), said = new Label { AutoSize = true }, about = new Label { ForeColor = SystemColors.GrayText, AutoSize = true, Margin = new Padding(3, 0, 3, 8) };
     readonly Button findMouse = new Button { Text = Lang.Of("Find") }, findKeyboard = new Button { Text = Lang.Of("Find") }, go = new Button { Text = Lang.Of(Setup.Installed ? "Update" : "Install") };
     readonly Dictionary<string, object> settings = Setup.Current; readonly SecurityIdentifier owner = Account.AtTheScreen();
-    string mouseId, keyboardId; IntPtr clicked; Label wanted; int moved; bool done;
+    string mouseId, keyboardId; IntPtr clicked; Label wanted; int moved, movedOwn; bool done;
 
     static readonly Font Big = new Font(SystemFonts.MessageBoxFont.FontFamily, 15), Usual = new Font(SystemFonts.MessageBoxFont.FontFamily, 10);
 
@@ -314,7 +316,7 @@ class SetupForm : Form
         Wide(said); go.AutoSize = true; go.Padding = new Padding(14, 3, 14, 3); go.Anchor = AnchorStyles.Right; table.Controls.Add(go); table.SetColumnSpan(go, 3); Controls.Add(table);
 
         monitor.DropDown += (s, e) => Fill(monitor, Hardware.SpareMonitors(), null); sound.DropDown += (s, e) => Fill(sound, Hardware.Sounds(), null); monitor.SelectionChangeCommitted += (s, e) => Flash((Choice)monitor.SelectedItem);
-        findMouse.Click += (s, e) => Find(mouse, "Now move the mouse of the second person, not the one you are holding."); findKeyboard.Click += (s, e) => Find(keyboard, "Now press any key on the keyboard of the second person.");
+        findMouse.Click += (s, e) => { if (!(e is MouseEventArgs)) clicked = IntPtr.Zero; Find(mouse, "Now move the mouse of the second person, not the one you are holding."); }; findKeyboard.Click += (s, e) => Find(keyboard, "Now press any key on the keyboard of the second person.");
         go.Click += async (s, e) => { if (done) Close(); else await Install(); };
 
         Fill(monitor, Hardware.SpareMonitors(), Was("monitor")); Fill(sound, Hardware.Sounds(), Was("sound")); user.Items.AddRange(Account.Others(owner)); user.Text = Was("user") ?? ""; if (user.Text == "" && user.Items.Count == 1) user.SelectedIndex = 0; Explain();
@@ -365,7 +367,7 @@ class SetupForm : Form
         RegisterRawInputDevices(new[] { Mouse, Keyboard }.Select(u => new Watch { Page = 1, Usage = u, Flags = EvenInBackground, Window = Handle }).ToArray(), 2, Marshal.SizeOf(typeof(Watch)));
     }
 
-    void Find(Label what, string how) { wanted = what; moved = 0; if (what == mouse) mouseId = null; else keyboardId = null; what.Text = Lang.Of("waiting…"); Say(how, false); ActiveControl = null; }
+    void Find(Label what, string how) { wanted = what; moved = movedOwn = 0; if (what == mouse) mouseId = null; else keyboardId = null; what.Text = Lang.Of("waiting…"); Say(how, false); ActiveControl = null; }
 
     protected override void WndProc(ref Message m) { if (m.Msg == 0xff) Heard(m.LParam); base.WndProc(ref m); }
 
@@ -379,8 +381,10 @@ class SetupForm : Form
         if (isMouse)
         {
             if ((BitConverter.ToUInt16(data, Header + 4) & 1) != 0 && wanted != mouse) clicked = device;
-            if (wanted != mouse || device == clicked) return;
-            moved += Math.Abs(BitConverter.ToInt32(data, Header + 12)) + Math.Abs(BitConverter.ToInt32(data, Header + 16)); if (moved < 40) return;
+            if (wanted != mouse) return; const int Enough = 40, HandAway = 4000;
+            var way = Math.Abs(BitConverter.ToInt32(data, Header + 12)) + Math.Abs(BitConverter.ToInt32(data, Header + 16));
+            if (device == clicked) { if (movedOwn < HandAway && (movedOwn += way) >= HandAway) Say("This is the mouse you pressed Find with. Press Find with another mouse or from the keyboard, then move this one.", true); return; }
+            moved += way; if (moved < Enough) return;
         }
         else if (wanted != keyboard) return;
         Found(device);
@@ -388,10 +392,10 @@ class SetupForm : Form
 
     void Found(IntPtr device)
     {
-        var what = wanted; wanted = null; var path = Hardware.InputPath(device); var id = Hardware.UsbId(path); var name = Hardware.ProductName(path); var count = id == null ? 0 : UsbDevice.Count(id); what.Text = Lang.Of("press Find");
+        var what = wanted; wanted = null; var path = Hardware.InputPath(device); var id = Hardware.DeviceId(path); var name = Hardware.ProductName(path); var count = id == null ? 0 : UsbDevice.Count(id); what.Text = Lang.Of("press Find");
         if (id == null) Say((name == "" ? "This device" : name) + " is not connected through USB. Bluetooth does not work, a cable or a USB receiver does.", true);
         else if (count != 1) Say("Windows sees " + count + " devices of this model (" + id + ") and cannot tell them apart. The second seat needs a different model.", true);
-        else if (id == Hardware.UsbId(Hardware.InputPath(clicked))) Say("This device shares a USB receiver with your own mouse, and the second seat takes the whole receiver.", true);
+        else if (id == Hardware.DeviceId(Hardware.InputPath(clicked))) Say("This device shares a USB receiver with your own mouse, and the second seat takes the whole receiver.", true);
         else { what.Text = (name == "" ? "" : name + " ") + "(" + id + ")"; Say("", false); if (what == mouse) mouseId = id; else keyboardId = id; }
     }
 

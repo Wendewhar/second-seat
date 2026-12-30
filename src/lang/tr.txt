@@ -74,6 +74,7 @@ Two sound outputs are called {0}. Rename one in Settings > System > Sound. = İk
 This device = Bu aygıt
 {0} is not connected through USB. Bluetooth does not work, a cable or a USB receiver does. = {0} USB ile bağlı değil. Bluetooth çalışmaz, kablo ya da USB alıcısı çalışır.
 Windows sees {0} devices of this model ({1}) and cannot tell them apart. The second seat needs a different model. = Windows bu modelden ({1}) {0} aygıt görüyor ve bunları ayırt edemiyor. İkinci koltuk için farklı bir model gerekiyor.
+This is the mouse you pressed Find with. Press Find with another mouse or from the keyboard, then move this one. = Bul düğmesine bu fareyle bastınız. Bul düğmesine başka bir fareyle veya klavyeden basın, sonra bunu hareket ettirin.
 This device shares a USB receiver with your own mouse, and the second seat takes the whole receiver. = Bu aygıt kendi farenizle aynı USB alıcısını kullanıyor ve ikinci koltuk alıcının tamamını alır.
 Done. The icon with two monitors next to the clock (look under ^ too) opens and closes the second seat. = Tamam. Saatin yanındaki iki monitörlü simge (^ okunun altına da bakın) ikinci koltuğu açar ve kapatır.
 Remove Second seat? The Windows account of the second person and their files stay. = Second seat kaldırılsın mı? İkinci kişinin Windows hesabı ve dosyaları kalır.
