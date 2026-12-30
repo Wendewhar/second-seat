@@ -94,14 +94,26 @@ static class InputTests
 
     static void Names()
     {
+        const string Pebble = @"HID\{00001812-0000-1000-8000-00805F9B34FB}_DEV_VID&02046D_PID&B021_REV&0007_AABBCCDDEEFF&COL01\9&1A2B3C4D&0&0000";
+        const string Mouse = "#{378de44c-56ef-11d1-bc8c-00a0c91405dd}";
+        Same(Pebble, UsbDevice.BluetoothId(@"\\?\" + Pebble.Replace('\\', '#') + Mouse));
+        Same(null, UsbDevice.BluetoothId(@"\\?\HID#VID_046D&PID_C534&MI_01&Col01#8&1&0&0000" + Mouse)); Same(null, UsbDevice.BluetoothId(@"\\?\ACPI#PNP0F13#4&1&0" + Mouse)); Same(null, UsbDevice.BluetoothId(""));
+        Same(true, UsbDevice.IsBluetooth(Pebble)); Same(false, UsbDevice.IsBluetooth("046D:C534"));
+        Same(true, UsbDevice.Is(Pebble, Pebble.ToLowerInvariant())); Same(false, UsbDevice.Is(Pebble, Pebble.Replace("COL01", "COL02")));
+
         const string First = @"USB\VID_046D&PID_C534\5&1&0&3", Second = @"USB\VID_046D&PID_C534\5&1&0&4", Face = @"USB\VID_046D&PID_C534&MI_01\6&1&0&0001";
         Same(true, UsbDevice.Is("046d:c534", First)); Same(true, UsbDevice.Is("046D:C534", Second)); Same(false, UsbDevice.Is("046D:C534", Face));
         Same(true, UsbDevice.Is("046D:C534@5&1&0&3", First)); Same(false, UsbDevice.Is("046D:C534@5&1&0&3", Second)); Same(false, UsbDevice.Is("046D:C52F", First));
     }
 
+    static void Signs()
+    {
+        Same(-1, HidMouse.Signed(0xfff, 12, -2047)); Same(5, HidMouse.Signed(5, 12, -2047)); Same(-32768, HidMouse.Signed(0x8000, 16, -32768)); Same(255, HidMouse.Signed(255, 8, 0)); Same(-1, HidMouse.Signed(0xffffffff, 32, -5));
+    }
+
     static int Main()
     {
-        try { AlloyFps(); OtherLayouts(); LogitechReceiver(); Names(); Console.WriteLine("HID input tests passed."); return 0; }
+        try { AlloyFps(); OtherLayouts(); LogitechReceiver(); Names(); Signs(); Console.WriteLine("HID input tests passed."); return 0; }
         catch (Exception e) { Console.Error.WriteLine(e.Message); return 1; }
     }
 }

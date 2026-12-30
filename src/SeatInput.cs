@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
+using Microsoft.Win32.SafeHandles;
 
 class Field { public int Id, Bit, Size, Count, Min; public uint Page; public bool Array; public List<uint> Usages = new List<uint>(); public uint First, Last;
     public uint Usage(int i) { return Usages.Count > 0 ? Usages[Math.Min(i, Usages.Count - 1)] : First + (uint)i; } }
@@ -136,6 +137,49 @@ static class Locks
     static void Show() { ThreadPool.QueueUserWorkItem(_ => { lock (boards) foreach (var b in boards) b(on); }); }
 }
 
+// Windows itself reads the report descriptor of a Bluetooth mouse and does not show it, so hid.dll takes the reports apart.
+class HidMouse : IDisposable
+{
+    [StructLayout(LayoutKind.Explicit, Size = 64)] struct Caps { [FieldOffset(4)] public ushort Length; [FieldOffset(48)] public ushort Values; }
+    [StructLayout(LayoutKind.Explicit, Size = 72)] struct Value { [FieldOffset(0)] public ushort Page; [FieldOffset(12)] public byte Range; [FieldOffset(18)] public ushort Size; [FieldOffset(40)] public int Min; [FieldOffset(56)] public ushort First; [FieldOffset(58)] public ushort Last; }
+
+    [DllImport("hid", SetLastError = true)] [return: MarshalAs(UnmanagedType.U1)] static extern bool HidD_GetPreparsedData(SafeFileHandle file, out IntPtr about);
+    [DllImport("hid")] [return: MarshalAs(UnmanagedType.U1)] static extern bool HidD_FreePreparsedData(IntPtr about);
+    [DllImport("hid")] static extern int HidP_GetCaps(IntPtr about, out Caps caps);
+    [DllImport("hid")] static extern int HidP_GetValueCaps(int type, [Out] Value[] values, ref ushort count, IntPtr about);
+    [DllImport("hid")] static extern int HidP_GetUsages(int type, ushort page, ushort link, [Out] ushort[] usages, ref int count, IntPtr about, byte[] report, int length);
+    [DllImport("hid")] static extern int HidP_GetUsageValue(int type, ushort page, ushort link, ushort usage, out uint value, IntPtr about, byte[] report, int length);
+    [DllImport("kernel32", SetLastError = true)] static extern bool ReadFile(SafeFileHandle file, byte[] buffer, int size, out int read, IntPtr overlapped);
+
+    const int Input = 0, Ok = 0x110000; const ushort ButtonPage = 9;
+    readonly SafeFileHandle file; readonly IntPtr about; readonly Value[] values; readonly byte[] report; readonly ushort[] buttons = new ushort[64];
+
+    public HidMouse(SafeFileHandle file)
+    {
+        this.file = file; UsbDevice.Check(HidD_GetPreparsedData(file, out about), "HidD_GetPreparsedData"); Caps caps; if (HidP_GetCaps(about, out caps) != Ok) throw new IOException("HidP_GetCaps");
+        report = new byte[caps.Length]; values = new Value[caps.Values]; var n = caps.Values; if (n > 0 && HidP_GetValueCaps(Input, values, ref n, about) != Ok) throw new IOException("HidP_GetValueCaps");
+    }
+
+    public string About { get { return report.Length + " bytes, " + string.Join(" ", values.Select(v => v.Page.ToString("x") + ":" + v.First.ToString("x") + "/" + v.Size)); } }
+
+    public static int Signed(uint value, int size, int min) { return min < 0 && size < 32 && (value >> size - 1 & 1) != 0 ? (int)value - (1 << size) : (int)value; }
+
+    public bool Read(HashSet<uint> pressed, Dictionary<uint, int> axes)
+    {
+        int n; if (!ReadFile(file, report, report.Length, out n, IntPtr.Zero)) return false;
+        // A report without buttons gives an error, and then the old ones are still held.
+        var count = buttons.Length; if (HidP_GetUsages(Input, ButtonPage, 0, buttons, ref count, about, report, n) == Ok) { pressed.Clear(); for (int i = 0; i < count; i++) pressed.Add((uint)ButtonPage << 16 | buttons[i]); }
+        foreach (var v in values)
+            for (int usage = v.First; usage <= (v.Range != 0 ? v.Last : v.First); usage++)
+            {
+                uint value; if (HidP_GetUsageValue(Input, v.Page, 0, (ushort)usage, out value, about, report, n) == Ok) axes[(uint)v.Page << 16 | (uint)usage] = Signed(value, v.Size, v.Min);
+            }
+        return true;
+    }
+
+    public void Dispose() { HidD_FreePreparsedData(about); }
+}
+
 class Pipe { public IntPtr Face; public byte Endpoint; public int Size; public Layout Layout; public HashSet<uint> Pressed = new HashSet<uint>(); }
 
 class SeatInput
@@ -185,13 +229,18 @@ class SeatInput
     void Apply(Pipe p, byte[] report)
     {
         var now = new HashSet<uint>(p.Pressed); var axes = new Dictionary<uint, int>(); if (!p.Layout.Decode(report, now, axes)) return;
+        Act(p.Pressed, now, axes); p.Pressed = now;
+    }
+
+    void Act(HashSet<uint> before, HashSet<uint> now, Dictionary<uint, int> axes)
+    {
         int x = Take(axes, X), y = Take(axes, Y), wheel = Take(axes, Wheel), pan = Take(axes, Pan);
         if (x != 0 || y != 0) Count(SeatLink.LinkMouse(Move, x, y));
-        foreach (var u in p.Pressed.Except(now).ToList()) Change(u, false);
-        foreach (var u in now.Except(p.Pressed).OrderByDescending(u => (u & 0xffff) >= 0xe0)) Change(u, true);
+        foreach (var u in before.Except(now).ToList()) Change(u, false);
+        foreach (var u in now.Except(before).OrderByDescending(u => (u & 0xffff) >= 0xe0)) Change(u, true);
         if (wheel != 0) Count(SeatLink.LinkWheel(Vertical | Turn(wheel)));
         if (pan != 0) Count(SeatLink.LinkWheel(Horizontal | Turn(pan)));
-        p.Pressed = now; Presence.Seen();
+        Presence.Seen();
     }
 
     List<Pipe> Describe(IntPtr first)
@@ -214,13 +263,15 @@ class SeatInput
         return pipes;
     }
 
+    void Tally() { if (++seen % 500 == 1) Note("reports " + seen + " sent " + sent + " refused " + refused); }
+
     string Read(Pipe p)
     {
         var b = new byte[p.Size]; int n;
         while (UsbDevice.WinUsb_ReadPipe(p.Face, p.Endpoint, b, b.Length, out n, IntPtr.Zero))
         {
             var report = new byte[n]; Array.Copy(b, report, n);
-            lock (sending) { Apply(p, report); if (++seen % 500 == 1) Note("reports " + seen + " sent " + sent + " refused " + refused); }
+            lock (sending) { Apply(p, report); Tally(); }
         }
         return "endpoint " + (p.Endpoint & 15) + " error " + Marshal.GetLastWin32Error();
     }
@@ -240,11 +291,25 @@ class SeatInput
         }
     }
 
+    void HoldBluetooth()
+    {
+        using (var file = UsbDevice.OpenBluetooth(id)) using (var mouse = new HidMouse(file))
+        {
+            Note("holding " + id + ", " + mouse.About); var pressed = new HashSet<uint>();
+            while (true)
+            {
+                var now = new HashSet<uint>(pressed); var axes = new Dictionary<uint, int>(); if (!mouse.Read(now, axes)) break;
+                lock (sending) { Act(pressed, now, axes); Tally(); } pressed = now;
+            }
+            var why = "Bluetooth error " + Marshal.GetLastWin32Error(); lock (sending) foreach (var u in pressed) Change(u, false); throw new IOException(why);
+        }
+    }
+
     void Run()
     {
         while (true)
         {
-            try { Hold(); }
+            try { if (UsbDevice.IsBluetooth(id)) HoldBluetooth(); else Hold(); }
             catch (Exception e) { Note(e.Message + "; sent " + sent + " refused " + refused); }
             Thread.Sleep(1000);
         }

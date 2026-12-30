@@ -10,10 +10,11 @@ using System.Threading;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
-// The name of a device in the settings: "vid:pid" on USB, "vid:pid@instance" when several of that model are plugged in.
+// The name of a device in the settings: "vid:pid" on USB, "vid:pid@instance" when several of that model are plugged in,
+// and the whole instance id, "HID\\...", for a Bluetooth mouse.
 static class UsbDevice
 {
-    static readonly Guid Door = new Guid("5EA70001-2212-4A1E-9C35-0D15EA5E5EA7");
+    static readonly Guid Door = new Guid("5EA70001-2212-4A1E-9C35-0D15EA5E5EA7"), HidDoor = new Guid("4D1E55B2-F16F-11CF-88CB-001111000030"), UsbClass = new Guid("88BAE032-5A81-49F0-BC3D-A4FF138216D6"), HidClass = new Guid("745A17A0-74D3-11D0-B6FE-00A0C90F57DA");
 
     [StructLayout(LayoutKind.Sequential)] struct Node { public int Size; public Guid Class; public uint Inst; public IntPtr Reserved; }
     [StructLayout(LayoutKind.Sequential)] struct Opening { public int Size; public Guid Class; public int Flags; public IntPtr Reserved; }
@@ -65,6 +66,15 @@ static class UsbDevice
         int n; return WinUsb_ControlTransfer(face, new Setup { Type = type, Request = request, Value = (ushort)value, Index = (ushort)index, Length = (ushort)data.Length }, data, data.Length, out n, IntPtr.Zero);
     }
 
+    public static bool IsBluetooth(string id) { return id.StartsWith("HID\\", StringComparison.OrdinalIgnoreCase); }
+
+    // \\?\HID#{service}_VID...#instance#{interface} is HID\{service}_VID...\instance. null: not a Bluetooth device
+    public static string BluetoothId(string path)
+    {
+        const string OverLowEnergy = "{00001812-0000-1000-8000-00805F9B34FB}", Classic = "{00001124-0000-1000-8000-00805F9B34FB}";
+        var id = InstanceOf(path); return id != null && new[] { OverLowEnergy, Classic }.Any(s => id.StartsWith("HID\\" + s, StringComparison.OrdinalIgnoreCase)) ? id : null;
+    }
+
     static string InstanceOf(string path) { var p = path.Split('#'); return p.Length > 3 && p[0].StartsWith(@"\\?\") ? p[0].Substring(4) + "\\" + p[1] + "\\" + p[2] : null; }
 
     // Two receivers of one model differ only in the instance, which comes from the serial number or the port.
@@ -78,6 +88,7 @@ static class UsbDevice
 
     public static bool Is(string id, string instance)
     {
+        if (IsBluetooth(id)) return instance.Equals(id, StringComparison.OrdinalIgnoreCase);
         var start = "USB\\" + Prefix(id) + "\\"; var at = id.IndexOf('@');
         return at < 0 ? instance.StartsWith(start, StringComparison.OrdinalIgnoreCase) : instance.Equals(start + id.Substring(at + 1), StringComparison.OrdinalIgnoreCase);
     }
@@ -92,15 +103,15 @@ static class UsbDevice
         return found;
     }
 
-    static IntPtr Devices(bool unplugged) { const int Present = 2, AllClasses = 4; return SetupDiGetClassDevsW(IntPtr.Zero, "USB", IntPtr.Zero, unplugged ? AllClasses : AllClasses | Present); }
+    static IntPtr Devices(string id, bool unplugged) { const int Present = 2, AllClasses = 4; return SetupDiGetClassDevsW(IntPtr.Zero, IsBluetooth(id) ? "HID" : "USB", IntPtr.Zero, unplugged ? AllClasses : AllClasses | Present); }
 
-    static List<string> Names(string id, bool unplugged) { var set = Devices(unplugged); try { return Find(set, id).Select(f => f.Value).ToList(); } finally { SetupDiDestroyDeviceInfoList(set); } }
+    static List<string> Names(string id, bool unplugged) { var set = Devices(id, unplugged); try { return Find(set, id).Select(f => f.Value).ToList(); } finally { SetupDiDestroyDeviceInfoList(set); } }
 
     public static int Count(string id) { return Names(id, false).Count; }
 
     static void With(string id, Action<IntPtr, Node, string> work)
     {
-        var set = Devices(false);
+        var set = Devices(id, false);
         try
         {
             var found = Find(set, id); if (found.Count == 0) throw new Exception("Windows does not see " + id + ". Check the cable"); if (found.Count != 1) throw new Exception("found " + found.Count + " devices, need exactly one");
@@ -117,18 +128,19 @@ static class UsbDevice
 
     static string Service(string instance) { using (var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\" + instance)) return k == null ? "" : (string)k.GetValue("Service", ""); }
 
-    static bool Taken(string instance) { return Service(instance).Equals("WINUSB", StringComparison.OrdinalIgnoreCase); }
+    // A Bluetooth mouse is taken by leaving it without a driver, see Take.
+    static bool Taken(string instance) { return IsBluetooth(instance) ? Service(instance) == "" : Service(instance).Equals("WINUSB", StringComparison.OrdinalIgnoreCase); }
 
     static void SetClass(IntPtr set, ref Node node, Guid cls) { var g = cls.ToString("B"); Check(SetupDiSetDeviceRegistryPropertyW(set, ref node, 8, g, (g.Length + 1) * 2), "device class"); }
 
-    static void Choose(IntPtr set, ref Node node, out Driver driver)
+    static void Choose(IntPtr set, ref Node node, string inf, string section, out Driver driver)
     {
         var p = new Install { Size = Marshal.SizeOf(typeof(Install)) }; Check(SetupDiGetDeviceInstallParamsW(set, ref node, ref p), "install params");
-        p.Flags |= 0x10000; p.FlagsEx |= 0x800; p.DriverPath = Environment.GetFolderPath(Environment.SpecialFolder.Windows) + @"\INF\winusb.inf";
+        p.Flags |= 0x10000; p.FlagsEx |= 0x800; p.DriverPath = Environment.GetFolderPath(Environment.SpecialFolder.Windows) + @"\INF\" + inf;
         Check(SetupDiSetDeviceInstallParamsW(set, ref node, ref p), "single inf"); Check(SetupDiBuildDriverInfoList(set, ref node, 1), "driver list");
         driver = new Driver { Size = Marshal.SizeOf(typeof(Driver)) };
-        for (int i = 0; SetupDiEnumDriverInfoW(set, ref node, 1, i, ref driver); i++) if (Section(set, ref node, ref driver).Equals("WINUSB", StringComparison.OrdinalIgnoreCase)) return;
-        throw new Exception("WinUSB is not in winusb.inf");
+        for (int i = 0; SetupDiEnumDriverInfoW(set, ref node, 1, i, ref driver); i++) if (Section(set, ref node, ref driver).Equals(section, StringComparison.OrdinalIgnoreCase)) return;
+        throw new Exception(section + " is not in " + inf);
     }
 
     static void Pnp(string arguments)
@@ -138,19 +150,22 @@ static class UsbDevice
 
     static bool Wait(Func<bool> ready, int seconds) { for (int i = 0; i < seconds * 10; i++) { if (ready()) return true; Thread.Sleep(100); } return false; }
 
+    // WinUSB takes the whole USB device. There is nothing like it for Bluetooth, so there Windows gets the mouse as a "HID-compliant device",
+    // the way it treats a gamepad: no cursor moves, and any program may read the reports.
     public static void Take(string id)
     {
-        string instance = null;
+        string instance = null; var bluetooth = IsBluetooth(id);
         With(id, (set, node, name) =>
         {
-            instance = name; var was = node.Class; SetClass(set, ref node, new Guid("88BAE032-5A81-49F0-BC3D-A4FF138216D6"));
-            try { Driver d; bool reboot; Choose(set, ref node, out d); Check(DiInstallDevice(IntPtr.Zero, set, ref node, ref d, 0, out reboot), "DiInstallDevice"); if (reboot) throw new Exception("Windows wants a reboot"); }
+            instance = name; var was = node.Class; SetClass(set, ref node, bluetooth ? HidClass : UsbClass);
+            try { Driver d; bool reboot; if (bluetooth) Choose(set, ref node, "input.inf", "HID_Raw_Inst", out d); else Choose(set, ref node, "winusb.inf", "WINUSB", out d); Check(DiInstallDevice(IntPtr.Zero, set, ref node, ref d, 0, out reboot), "DiInstallDevice"); if (reboot) throw new Exception("Windows wants a reboot"); }
             catch { SetClass(set, ref node, was); throw; }
+            if (bluetooth) return;
             var key = SetupDiOpenDevRegKey(set, ref node, 1, 0, 1, 0x2001f); if (key == (IntPtr)(-1)) key = SetupDiCreateDevRegKeyW(set, ref node, 1, 0, 1, IntPtr.Zero, null);
             using (var k = RegistryKey.FromHandle(new SafeRegistryHandle(key, true))) k.SetValue("DeviceInterfaceGUIDs", new[] { Door.ToString("B") }, RegistryValueKind.MultiString);
         });
-        Pnp("/restart-device \"" + instance + "\"");
-        if (!Wait(() => Path(id) != null, 8)) throw new Exception("device did not open its door, service " + Service(instance));
+        if (!bluetooth) Pnp("/restart-device \"" + instance + "\"");
+        if (!Wait(() => Taken(instance) && Path(id) != null, 8)) throw new Exception("device did not open its door, service " + Service(instance));
     }
 
     // Windows remembers the driver of an unplugged device, so a keyboard pulled out of an open seat would come back dead.
@@ -163,7 +178,7 @@ static class UsbDevice
 
     static string Path(string id)
     {
-        var door = Door; var set = SetupDiGetClassDevsW(ref door, null, IntPtr.Zero, 0x12); var o = new Opening { Size = Marshal.SizeOf(typeof(Opening)) }; var b = Marshal.AllocHGlobal(2048);
+        var door = IsBluetooth(id) ? HidDoor : Door; var set = SetupDiGetClassDevsW(ref door, null, IntPtr.Zero, 0x12); var o = new Opening { Size = Marshal.SizeOf(typeof(Opening)) }; var b = Marshal.AllocHGlobal(2048);
         try
         {
             for (int i = 0, n; SetupDiEnumDeviceInterfaces(set, IntPtr.Zero, ref door, i, ref o); i++)
@@ -180,5 +195,11 @@ static class UsbDevice
     {
         var path = Path(id); if (path == null) throw new IOException("device is not here");
         var f = CreateFileW(path, 0xC0000000, 3, IntPtr.Zero, 3, 0x40000000, IntPtr.Zero); Check(!f.IsInvalid, "open"); return f;
+    }
+
+    public static SafeFileHandle OpenBluetooth(string id)
+    {
+        var path = Path(id); if (path == null) throw new IOException("device is not here");
+        var f = CreateFileW(path, 0x80000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero); Check(!f.IsInvalid, "open"); return f;
     }
 }

@@ -86,7 +86,7 @@ The person can run `SecondSeatSetup.exe` and choose everything in its window. To
 | `user`, `password` | The second account. The setup encrypts the password (DPAPI, readable by administrators) and deletes this file. Let the person type it in themselves | |
 | `monitor` | A unique part of the monitor's device path, such as `AOC2790` | `Get-PnpDevice -Class Monitor -PresentOnly`, second part of `InstanceId`. For two identical monitors take the `UID…` at its end |
 | `size`, `scale` | The seat's resolution and desktop scale in percent | The recommended values in Settings > Display with that monitor selected, or ask |
-| `devices` | `vid:pid` of the seat's keyboard and mouse, each must match exactly one connected device. For one of two identical devices add `@` and the last part of its USB `InstanceId`: `046D:C534@5&1A2B3C&0&3`. | `Get-PnpDevice -Class Mouse,Keyboard -PresentOnly`, `VID_` and `PID_` in `InstanceId` |
+| `devices` | `vid:pid` of the seat's keyboard and mouse, each must match exactly one connected device. For one of two identical devices add `@` and the last part of its USB `InstanceId`: `046D:C534@5&1A2B3C&0&3`. For a Bluetooth mouse take the whole `InstanceId` of the mouse, `HID\\{00001812-…`, with every backslash doubled | `Get-PnpDevice -Class Mouse,Keyboard -PresentOnly`, `VID_` and `PID_` in `InstanceId` |
 | `sound` | A unique part of the output's name. Empty: the default output of the PC | `Get-PnpDevice -Class AudioEndpoint -PresentOnly`. If two outputs have the same name, rename one in Settings > Sound |
 | `tune` | Leave `gfx=1 ack=1`. Other values crashed things, see FINDINGS | |
 | `hold`, `games` | Optional: while one of `games` runs in the seat, the file `hold` exists. For pausing background GPU jobs | |
@@ -152,7 +152,7 @@ Stuck, or fixed something others will hit too? Open an issue or a pull request a
 |---|---|
 | `SeatService.cs` | The service: the whole open and close sequence, restore after a crash, watching the parts |
 | `SeatLink.cs`, `seatlink.cpp` | A process in the first session that connects to the child session through FreeRDP |
-| `SeatInput.cs`, `UsbDevice.cs` | Mouse and keyboard: switching to WinUSB and back, HID reports to RDP input |
+| `SeatInput.cs`, `UsbDevice.cs` | Mouse and keyboard: switching to WinUSB (a Bluetooth mouse: to the generic HID driver) and back, HID reports to RDP input |
 | `seatview.cpp` | `send` and `show`: the picture. `apart` and `back`: the monitor layout |
 | `seatsound.cpp` | `hear` and `speak`: the sound |
 | `Session.cs` | Starting processes in other sessions, child session calls |
